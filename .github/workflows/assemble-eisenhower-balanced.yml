@@ -1,0 +1,54 @@
+name: Assemble Eisenhower balanced release
+on:
+  push:
+    branches: [publish-eisenhower-balanced-20261202]
+    paths: ['.github/workflows/assemble-eisenhower-balanced.yml']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+            /eisenhower-site-patch.zip
+          sparse-checkout-cone-mode: false
+      - name: Verify and assemble the production ZIP
+        shell: bash
+        run: |
+          echo 'bfabc6bf8be5c873dc682500010e7c3c70bc6cb27f44b31324f4d5ad65d0c3c1  biography-site.zip' | sha256sum -c -
+          echo '398e611a868fd693d911b40efa4988178cc60e04e3a93e06f7cf15ff764913a7  eisenhower-site-patch.zip' | sha256sum -c -
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from pathlib import PurePosixPath
+
+          entry_points = {'index.html', 'people/index.html', 'people/us/index.html', 'people/catalog.json', 'works/openings/index.html', 'works/openings/dwight-eisenhower.png'}
+          with ZipFile('biography-site.zip') as original, ZipFile('eisenhower-site-patch.zip') as patch:
+              names = set(patch.namelist())
+              assert len(names) == len(patch.namelist()) == 45
+              assert entry_points <= names
+              assert all((name in entry_points or name.startswith('works/dwight-eisenhower/')) and '..' not in PurePosixPath(name).parts for name in names)
+              with ZipFile('verified-site.zip', 'w', compression=ZIP_DEFLATED, compresslevel=6) as combined:
+                  for item in original.infolist():
+                      if item.filename not in names:
+                          combined.writestr(item, original.read(item))
+                  for item in patch.infolist():
+                      combined.writestr(item, patch.read(item))
+              with ZipFile('verified-site.zip') as combined:
+                  assert combined.testzip() is None
+                  assert len(combined.namelist()) == len(set(combined.namelist()))
+                  for item in original.infolist():
+                      if item.filename not in names:
+                          assert combined.getinfo(item.filename).CRC == item.CRC
+                  for name in names:
+                      assert combined.read(name) == patch.read(name)
+                  work = combined.read('works/dwight-eisenhower/index.html').decode()
+                  assert '88.5' in work and work.count('data-seed readonly') == 22
+          PY
+          mv verified-site.zip biography-site.zip
+          git add -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝艾森豪軍政各半版網站'
+          git push origin HEAD:refs/heads/publish-eisenhower-balanced-20261202

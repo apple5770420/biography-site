@@ -22,6 +22,7 @@ jobs:
           echo 'bfabc6bf8be5c873dc682500010e7c3c70bc6cb27f44b31324f4d5ad65d0c3c1  biography-site.zip' | sha256sum -c -
           echo '398e611a868fd693d911b40efa4988178cc60e04e3a93e06f7cf15ff764913a7  eisenhower-site-patch.zip' | sha256sum -c -
           python3 - <<'PY'
+          from copy import copy
           from zipfile import ZipFile, ZIP_DEFLATED
           from pathlib import PurePosixPath
 
@@ -34,9 +35,9 @@ jobs:
               with ZipFile('verified-site.zip', 'w', compression=ZIP_DEFLATED, compresslevel=6) as combined:
                   for item in original.infolist():
                       if item.filename not in names:
-                          combined.writestr(item, original.read(item))
+                          combined.writestr(copy(item), original.read(item))
                   for item in patch.infolist():
-                      combined.writestr(item, patch.read(item))
+                      combined.writestr(copy(item), patch.read(item))
               with ZipFile('verified-site.zip') as combined:
                   assert combined.testzip() is None
                   assert len(combined.namelist()) == len(set(combined.namelist()))

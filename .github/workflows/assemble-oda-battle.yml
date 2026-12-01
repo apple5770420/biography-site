@@ -1,0 +1,26 @@
+name: Assemble Nobunaga battle revision
+on:
+  push:
+    branches: [publish-oda-battle-20261201]
+    paths: ['oda-battle.sha256']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /oda-battle.part*
+            /oda-battle.sha256
+          sparse-checkout-cone-mode: false
+      - name: Validate and stage the archive
+        run: |
+          cat oda-battle.part* > biography-site.zip
+          sha256sum -c oda-battle.sha256
+          unzip -tq biography-site.zip
+          git add --sparse -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝織田信長六成直接交戰版'
+          git push origin HEAD:refs/heads/publish-oda-battle-20261201

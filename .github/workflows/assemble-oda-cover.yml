@@ -1,0 +1,27 @@
+name: Assemble Nobunaga cover release
+on:
+  push:
+    branches: [publish-oda-cover-20261201]
+    paths: ['oda-cover-release/patch.py']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+            /oda-cover-release/
+          sparse-checkout-cone-mode: false
+      - name: Apply and validate the cover update
+        run: |
+          sha256sum -c oda-cover-release/inputs.sha256
+          python3 oda-cover-release/patch.py biography-site.zip oda-cover-release/Oda_Nobunaga_Cover_Intro_Animation.mp4 biography-site-updated.zip
+          unzip -tq biography-site-updated.zip
+          mv biography-site-updated.zip biography-site.zip
+          git add -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝織田信長封面動畫更新'
+          git push origin HEAD:refs/heads/publish-oda-cover-20261201

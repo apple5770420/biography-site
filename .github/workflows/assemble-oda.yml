@@ -1,0 +1,28 @@
+name: Assemble Oda Nobunaga release
+on:
+  push:
+    branches: [publish-oda-nobunaga-20261201]
+    paths: ['.github/workflows/assemble-oda.yml']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            oda-release.part0
+            oda-release.part1
+            oda-release.part2
+          sparse-checkout-cone-mode: false
+      - name: Verify and commit the assembled archive to the staging branch
+        run: |
+          cat oda-release.part0 oda-release.part1 oda-release.part2 > /tmp/biography-site.zip
+          echo 'e31734476c411afb9164f8b66d1faae31f089146a39bde7da596826ef828ee33  /tmp/biography-site.zip' | sha256sum -c -
+          unzip -tq /tmp/biography-site.zip
+          mv /tmp/biography-site.zip biography-site.zip
+          git add --sparse -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝並驗證織田信長發布包'
+          git push origin HEAD:refs/heads/publish-oda-nobunaga-20261201

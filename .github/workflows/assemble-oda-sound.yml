@@ -1,0 +1,27 @@
+name: Assemble Nobunaga sound update
+on:
+  push:
+    branches: [publish-oda-sound-20261201]
+    paths: ['oda-cover-sound/patch.py']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+            /oda-cover-sound/
+          sparse-checkout-cone-mode: false
+      - name: Verify inputs and assemble
+        run: |
+          sha256sum -c oda-cover-sound/inputs.sha256
+          python3 oda-cover-sound/patch.py biography-site.zip oda-cover-sound/Oda_Nobunaga_Cover_Intro_Animation.mp4 oda-cover-sound/Oda_Nobunaga_Cover_Sound.m4a updated.zip
+          unzip -tq updated.zip
+          mv updated.zip biography-site.zip
+          git add -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝織田信長有聲封面'
+          git push origin HEAD:refs/heads/publish-oda-sound-20261201

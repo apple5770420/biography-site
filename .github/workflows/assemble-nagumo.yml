@@ -1,0 +1,57 @@
+name: Assemble Nagumo biography draft
+on:
+  push:
+    branches: [publish/nagumo-chuichi-draft]
+    paths: ['nagumo-release-v1/checksums.txt']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+            /nagumo-release-v1/
+          sparse-checkout-cone-mode: false
+      - name: Assemble the revised production archive
+        shell: bash
+        run: |
+          sha256sum -c nagumo-release-v1/checksums.txt
+          cat nagumo-release-v1/part-* > nagumo-patch.zip
+          python3 - <<'PY'
+          from copy import copy
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          index_paths = {
+              'index.html', 'people/index.html', 'people/jp/index.html',
+              'people/catalog.json', 'works/openings/index.html',
+              'works/nagumo-chuichi/index.html',
+          }
+          with ZipFile('biography-site.zip') as prior, ZipFile('nagumo-patch.zip') as patch:
+              replacement = set(patch.namelist())
+              assert len(replacement) == len(patch.namelist())
+              assert index_paths <= replacement
+              assert all(n in index_paths or n.startswith('works/nagumo-chuichi/assets/') for n in replacement)
+              assert all('..' not in Path(n).parts for n in replacement)
+              with ZipFile('verified-site.zip', 'w', compresslevel=9) as merged:
+                  for item in prior.infolist():
+                      if item.filename not in replacement:
+                          merged.writestr(copy(item), prior.read(item))
+                  for item in patch.infolist():
+                      merged.writestr(copy(item), patch.read(item))
+              with ZipFile('verified-site.zip') as merged:
+                  assert merged.testzip() is None
+                  assert len(set(merged.namelist())) == len(merged.namelist())
+                  assert all(merged.read(i) == patch.read(i) for i in replacement)
+                  page=merged.read('works/nagumo-chuichi/index.html').decode()
+                  assert page.count(' data-prompt ')==24 and '70.8%' in page
+          assert Path('verified-site.zip').stat().st_size < 100*1024*1024
+          PY
+          mv verified-site.zip biography-site.zip
+          git add -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝南雲忠一人物誌待核稿'
+          git push origin HEAD:refs/heads/publish/nagumo-chuichi-draft

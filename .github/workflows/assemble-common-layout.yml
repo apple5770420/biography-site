@@ -1,0 +1,51 @@
+name: Assemble shared biography layout
+on:
+  push:
+    branches: [publish-common-layout-20261202]
+    paths: ['common-layout-inputs.sha256']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+            /biography-common-layout-patch.zip
+            /common-layout-inputs.sha256
+          sparse-checkout-cone-mode: false
+      - name: Verify and assemble the production ZIP
+        shell: bash
+        run: |
+          sha256sum -c common-layout-inputs.sha256
+          python3 - <<'PY'
+          from copy import copy
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile, ZIP_DEFLATED
+
+          with ZipFile('biography-site.zip') as prior, ZipFile('biography-common-layout-patch.zip') as patch:
+              names = set(patch.namelist())
+              assert len(names) == len(patch.namelist())
+              assert len(names) == 20 and all((name in {'work-layout.js','work-layout.css'} or (name.startswith('works/') and name.endswith('/index.html'))) and '..' not in PurePosixPath(name).parts for name in names)
+              with ZipFile('verified-site.zip', 'w', compression=ZIP_DEFLATED, compresslevel=6) as merged:
+                  for item in prior.infolist():
+                      if item.filename not in names:
+                          merged.writestr(copy(item), prior.read(item))
+                  for item in patch.infolist():
+                      merged.writestr(copy(item), patch.read(item))
+              with ZipFile('verified-site.zip') as merged:
+                  assert merged.testzip() is None
+                  assert len(set(merged.namelist())) == len(merged.namelist())
+                  assert all(merged.read(name) == patch.read(name) for name in names)
+                  work = merged.read('works/dwight-eisenhower/index.html').decode()
+                  assert work.count('data-seed readonly') == 22 and '88.5' in work and 'data-work-layout=' in work
+                  assert 'Eisenhower_Illustrated_Manual.html' in work
+          assert Path('verified-site.zip').stat().st_size < 100*1024*1024
+          PY
+          mv verified-site.zip biography-site.zip
+          git add -- biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '組裝人物誌共用公版'
+          git push origin HEAD:refs/heads/publish-common-layout-20261202

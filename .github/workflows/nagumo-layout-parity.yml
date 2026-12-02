@@ -1,0 +1,51 @@
+name: Update Nagumo work layout
+on:
+  push:
+    branches: [publish/nagumo-layout-parity]
+    paths: ['.github/workflows/nagumo-layout-parity.yml']
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: |
+            /biography-site.zip
+          sparse-checkout-cone-mode: false
+      - name: Apply and verify the work-page layout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from copy import copy
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          path = 'works/nagumo-chuichi/index.html'
+          with ZipFile('biography-site.zip') as old, ZipFile('layout-site.zip', 'w', compresslevel=9) as new:
+              page = old.read(path).decode()
+              assert 'data-work-layout=' not in page
+              old_lead = '<div><h1>南雲忠一</h1><p class="sub">六艘航艦，一座艦橋。</p><p>'
+              assert page.count(old_lead) == 1
+              page = page.replace(old_lead, old_lead[:-1] + ' class="lead">', 1)
+              page = page.replace('</head>', '<link rel="stylesheet" href="/work-layout.css?v=series-20261202" data-web-only></head>', 1)
+              page = page.replace('</body>', '<script type="application/json" data-work-layout="nagumo-chuichi" data-web-only>["南雲忠一", "六艘航艦，一座艦橋。", ["日本", "jp"], "#opening", "body > header", ".lead", "body > header,#opening :is(h1,.sub,.lead),#timeline,#opening .actions a[href=\\\"#timeline\\\"]", "#sources"]</script><script defer src="/work-layout.js?v=series-20261202" data-web-only></script></body>', 1)
+              page, count = re.subn(r'(<textarea )data-prompt ', r'\1data-prompt data-seed ', page)
+              assert count == 24
+              dashboard = re.search(r'<section class="group" id="dashboard">.*?</section>', page, re.S).group()
+              page = page.replace(dashboard, '', 1)
+              page, count = re.subn(r'(?=<section class="group" id="voices">)', lambda _: dashboard, page, count=1)
+              assert count == 1
+              for item in old.infolist():
+                  new.writestr(copy(item), page.encode() if item.filename == path else old.read(item))
+          with ZipFile('layout-site.zip') as new:
+              assert new.testzip() is None and new.read(path).decode() == page
+          assert Path('layout-site.zip').stat().st_size < 100 * 1024 * 1024
+          PY
+          mv layout-site.zip biography-site.zip
+          git add --sparse biography-site.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '統一南雲忠一人物誌內頁排版'
+          git push origin HEAD:refs/heads/publish/nagumo-layout-parity

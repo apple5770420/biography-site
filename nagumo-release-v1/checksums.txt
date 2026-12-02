@@ -1,0 +1,5 @@
+afb73cde8f9c56727fe9b5a7d279c131bcef60b171dec523a35253dd7c32c29f  nagumo-release-v1/part-00
+95efd9a9031febf193106065baff145f416d4f8fcbe10d67fe34991bed301096  nagumo-release-v1/part-01
+2c6f246bba9842c874998bb8accf86d9798ec2c2164622c9804e81269fd5ac38  nagumo-release-v1/part-02
+36f9e84148258bbf8e6693fe65ffc87363c47ece312f4471017f07e0f69d02bc  nagumo-release-v1/part-03
+46c9ca3adf2135363633933d43250dbd6b9dcec1fb7aac1f8e5bec2d1104875b  nagumo-release-v1/part-04

@@ -27,18 +27,16 @@ jobs:
           path = 'works/nagumo-chuichi/index.html'
           with ZipFile('biography-site.zip') as old, ZipFile('layout-site.zip', 'w', compresslevel=9) as new:
               page = old.read(path).decode()
-              assert 'data-work-layout=' not in page
-              old_lead = '<div><h1>南雲忠一</h1><p class="sub">六艘航艦，一座艦橋。</p><p>'
-              assert page.count(old_lead) == 1
-              page = page.replace(old_lead, old_lead[:-1] + ' class="lead">', 1)
-              page = page.replace('</head>', '<link rel="stylesheet" href="/work-layout.css?v=series-20261202" data-web-only></head>', 1)
-              page = page.replace('</body>', '<script type="application/json" data-work-layout="nagumo-chuichi" data-web-only>["南雲忠一", "六艘航艦，一座艦橋。", ["日本", "jp"], "#opening", "body > header", ".lead", "body > header,#opening :is(h1,.sub,.lead),#timeline,#opening .actions a[href=\\\"#timeline\\\"]", "#sources"]</script><script defer src="/work-layout.js?v=series-20261202" data-web-only></script></body>', 1)
-              page, count = re.subn(r'(<textarea )data-prompt ', r'\1data-prompt data-seed ', page)
+              assert 'data-work-layout="nagumo-chuichi"' in page
+              assert page.count('data-prompt data-seed') == 24
+              page = page.replace('header{position:sticky;', 'body > header{position:sticky;', 1)
+              page = page.replace('.shot-heading h3{', '.shot-heading h2{', 1)
+              page, count = re.subn(r'<div class="shot-heading"><h3>([^<]+)</h3>(.*?)</div>', r'<header class="shot-heading"><h2>\1</h2>\2</header>', page)
               assert count == 24
-              dashboard = re.search(r'<section class="group" id="dashboard">.*?</section>', page, re.S).group()
-              page = page.replace(dashboard, '', 1)
-              page, count = re.subn(r'(?=<section class="group" id="voices">)', lambda _: dashboard, page, count=1)
-              assert count == 1
+              page = page.replace('<div class="copy-result" role="status"', '<div id="offline-status" class="copy-result" role="status"', 1)
+              page = page.replace("documentCopy.querySelectorAll('[data-web-only]').forEach(el => el.remove());", """documentCopy.querySelectorAll('[data-web-only], .work-masthead, .work-timeline, .work-shot-actions, .work-opening-title').forEach(el => el.remove());
+            documentCopy.querySelectorAll('.work-layout, .work-shot, .work-opening, .work-legacy-intro, .work-legacy-heading, .work-legacy-nav').forEach(el => el.classList.remove('work-layout', 'work-shot', 'work-opening', 'work-legacy-intro', 'work-legacy-heading', 'work-legacy-nav'));""", 1)
+              assert 'id="offline-status"' in page and '[data-web-only], .work-masthead' in page
               for item in old.infolist():
                   new.writestr(copy(item), page.encode() if item.filename == path else old.read(item))
           with ZipFile('layout-site.zip') as new:

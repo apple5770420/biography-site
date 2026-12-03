@@ -8,19 +8,22 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parent
 site = root / "biography-site.zip"
 out = root / "biography-site.build.tmp"
-metadata = "togo-update-base.json"
+togo_metadata = "togo-update-base.json"
+guan_yu_metadata = "guan-yu-copy-update-base.json"
 
 try:
     with ExitStack() as stack:
         base = stack.enter_context(ZipFile(site))
         first = stack.enter_context(ZipFile(root / "Togo_Website_Update_01.zip"))
         second = stack.enter_context(ZipFile(root / "Togo_Website_Update_02.zip"))
-        expected = json.loads(first.read(metadata))["replace_only_if_base_sha256_matches"]
+        guan_yu = stack.enter_context(ZipFile(root / "Guan_Yu_Copy_Update.zip"))
+        expected = json.loads(first.read(togo_metadata))["replace_only_if_base_sha256_matches"]
+        expected.update(json.loads(guan_yu.read(guan_yu_metadata))["replace_only_if_base_sha256_matches"])
         updates = {}
-        for archive in (first, second):
+        for archive in (first, second, guan_yu):
             for entry in archive.infolist():
                 name = entry.filename
-                if name == metadata or entry.is_dir():
+                if name in {togo_metadata, guan_yu_metadata} or entry.is_dir():
                     continue
                 pure = PurePosixPath(name)
                 if name in updates or pure.is_absolute() or ".." in pure.parts:

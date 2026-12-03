@@ -11,6 +11,7 @@ out = root / "biography-site.build.tmp"
 togo_metadata = "togo-update-base.json"
 guan_yu_metadata = "guan-yu-copy-update-base.json"
 dialogue_metadata = "dialogue-language-base.json"
+timeline_metadata = "work-timeline-keyboard-base.json"
 
 try:
     with ExitStack() as stack:
@@ -19,14 +20,16 @@ try:
         second = stack.enter_context(ZipFile(root / "Togo_Website_Update_02.zip"))
         guan_yu = stack.enter_context(ZipFile(root / "Guan_Yu_Copy_Update.zip"))
         dialogue = stack.enter_context(ZipFile(root / "Dialogue_Language_Update.zip"))
+        timeline = stack.enter_context(ZipFile(root / "Work_Timeline_Keyboard_Update.zip"))
         expected = json.loads(first.read(togo_metadata))["replace_only_if_base_sha256_matches"]
         expected.update(json.loads(guan_yu.read(guan_yu_metadata))["replace_only_if_base_sha256_matches"])
         expected.update(json.loads(dialogue.read(dialogue_metadata))["replace_only_if_base_sha256_matches"])
+        expected.update(json.loads(timeline.read(timeline_metadata))["replace_only_if_base_sha256_matches"])
         updates = {}
-        for archive in (first, second, guan_yu, dialogue):
+        for archive in (first, second, guan_yu, dialogue, timeline):
             for entry in archive.infolist():
                 name = entry.filename
-                if name in {togo_metadata, guan_yu_metadata, dialogue_metadata} or entry.is_dir():
+                if name in {togo_metadata, guan_yu_metadata, dialogue_metadata, timeline_metadata} or entry.is_dir():
                     continue
                 pure = PurePosixPath(name)
                 if name in updates or pure.is_absolute() or ".." in pure.parts:

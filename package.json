@@ -1,0 +1,8 @@
+{
+  "name": "biography-site",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "python3 assemble-site.py"
+  }
+}

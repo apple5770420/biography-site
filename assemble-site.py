@@ -1,0 +1,43 @@
+"""Assemble the existing Pages ZIP with independently uploaded update archives."""
+from contextlib import ExitStack
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
+import json
+from zipfile import ZIP_DEFLATED, ZipFile
+
+root = Path(__file__).resolve().parent
+site = root / "biography-site.zip"
+out = root / "biography-site.build.tmp"
+metadata = "togo-update-base.json"
+
+try:
+    with ExitStack() as stack:
+        base = stack.enter_context(ZipFile(site))
+        first = stack.enter_context(ZipFile(root / "Togo_Website_Update_01.zip"))
+        second = stack.enter_context(ZipFile(root / "Togo_Website_Update_02.zip"))
+        expected = json.loads(first.read(metadata))["replace_only_if_base_sha256_matches"]
+        updates = {}
+        for archive in (first, second):
+            for entry in archive.infolist():
+                name = entry.filename
+                if name == metadata or entry.is_dir():
+                    continue
+                pure = PurePosixPath(name)
+                if name in updates or pure.is_absolute() or ".." in pure.parts:
+                    raise ValueError(f"Unexpected update path: {name}")
+                updates[name] = archive
+        for name, old_hash in expected.items():
+            current_hash = sha256(base.read(name)).hexdigest()
+            updated_hash = sha256(updates[name].read(name)).hexdigest()
+            if current_hash not in {old_hash, updated_hash}:
+                raise ValueError(f"Update must be merged with the newer copy of {name}")
+        with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
+            for entry in base.infolist():
+                if entry.filename not in updates:
+                    assembled.writestr(entry, base.read(entry))
+            for name, archive in updates.items():
+                assembled.writestr(name, archive.read(name))
+    out.replace(site)
+    print(f"Assembled biography-site.zip with {len(updates)} updated files.")
+finally:
+    out.unlink(missing_ok=True)

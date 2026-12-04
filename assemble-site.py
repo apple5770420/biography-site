@@ -14,6 +14,30 @@ dialogue_metadata = "dialogue-language-base.json"
 timeline_metadata = "work-timeline-keyboard-base.json"
 lee_metadata = "lee-opening-load-base.json"
 
+
+def localize_storyboard_references(base, updates):
+    """Package the exact reference images linked by the published work pages."""
+    manifest = json.loads((root / "storyboard-references.json").read_text())
+    pages, images = {}, {}
+    for page, references in manifest.items():
+        html = updates.get(page, base).read(page)
+        for url, expected_hash in references.items():
+            revision, filename = url.rsplit("/", 2)[-2:]
+            destination = f"works/storyboard-reference/{revision}/{filename}"
+            original, local = url.encode(), f"/{destination}".encode()
+            if original not in html and local not in html:
+                continue
+            image = (root / filename).read_bytes()
+            if sha256(image).hexdigest() != expected_hash:
+                raise ValueError(f"Reference image differs from the published original: {filename}")
+            if destination in base.namelist() and base.read(destination) != image:
+                raise ValueError(f"Conflicting reference image: {destination}")
+            images[destination] = image
+            html = html.replace(original, local)
+        pages[page] = html
+    return {**pages, **images}
+
+
 try:
     with ExitStack() as stack:
         base = stack.enter_context(ZipFile(site))
@@ -38,17 +62,24 @@ try:
                 if name in updates or pure.is_absolute() or ".." in pure.parts:
                     raise ValueError(f"Unexpected update path: {name}")
                 updates[name] = archive
+        references = localize_storyboard_references(base, updates)
         for name, old_hash in expected.items():
             current_hash = sha256(base.read(name)).hexdigest()
             updated_hash = sha256(updates[name].read(name)).hexdigest()
-            if current_hash not in {old_hash, updated_hash}:
+            allowed_hashes = {old_hash, updated_hash}
+            if name in references:
+                allowed_hashes.add(sha256(references[name]).hexdigest())
+            if current_hash not in allowed_hashes:
                 raise ValueError(f"Update must be merged with the newer copy of {name}")
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
-                if entry.filename not in updates:
+                if entry.filename not in updates and entry.filename not in references:
                     assembled.writestr(entry, base.read(entry))
             for name, archive in updates.items():
-                assembled.writestr(name, archive.read(name))
+                if name not in references:
+                    assembled.writestr(name, archive.read(name))
+            for name, content in references.items():
+                assembled.writestr(name, content)
     out.replace(site)
     print(f"Assembled biography-site.zip with {len(updates)} updated files.")
 finally:

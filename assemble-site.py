@@ -67,6 +67,7 @@ try:
         yonai_manifest = json.loads(yonai.read(yonai_metadata))
         guarded = yonai_manifest["replace_only_if_base_sha256_matches"]
         references = localize_storyboard_references(base, updates)
+        references["works/wen-tianxiang/prompts.json"] = (root / "Wen_Tianxiang_Prompts.json").read_bytes()
         for name, old_hash in expected.items():
             current_hash = sha256(base.read(name)).hexdigest()
             updated_hash = sha256(updates[name].read(name)).hexdigest()

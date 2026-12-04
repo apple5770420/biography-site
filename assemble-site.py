@@ -62,6 +62,9 @@ try:
                 if name in updates or pure.is_absolute() or ".." in pure.parts:
                     raise ValueError(f"Unexpected update path: {name}")
                 updates[name] = archive
+        yonai = stack.enter_context(ZipFile(root / "Yonai_Website_Update_01.zip"))
+        yonai_metadata = "yonai-update-base.json"
+        guarded = json.loads(yonai.read(yonai_metadata))["replace_only_if_base_sha256_matches"]
         references = localize_storyboard_references(base, updates)
         for name, old_hash in expected.items():
             current_hash = sha256(base.read(name)).hexdigest()
@@ -69,8 +72,24 @@ try:
             allowed_hashes = {old_hash, updated_hash}
             if name in references:
                 allowed_hashes.add(sha256(references[name]).hexdigest())
+            if name in guarded:
+                allowed_hashes.add(sha256(yonai.read(name)).hexdigest())
             if current_hash not in allowed_hashes:
                 raise ValueError(f"Update must be merged with the newer copy of {name}")
+        for entry in yonai.infolist():
+            name = entry.filename
+            if entry.is_dir() or name == yonai_metadata:
+                continue
+            path = PurePosixPath(name)
+            if path.is_absolute() or ".." in path.parts or name in references:
+                raise ValueError(f"Unexpected Yonai update path: {name}")
+            if name in guarded:
+                current = updates.get(name, base).read(name)
+                if sha256(current).hexdigest() not in {guarded[name], sha256(yonai.read(name)).hexdigest()}:
+                    raise ValueError(f"Yonai update must be merged with the newer copy of {name}")
+            elif not name.startswith("works/yonai-mitsumasa/"):
+                raise ValueError(f"Yonai update has no replacement guard: {name}")
+            updates[name] = yonai
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

@@ -126,14 +126,16 @@ try:
             "works/macarthur/index.html",
             "works/yonai-mitsumasa/index.html",
             "covers/cover-player.css",
+            "site-music.js",
         )
         if set(cover_pages.namelist()) != set(cover_paths):
             raise ValueError("Unexpected cover player update paths")
         for name in cover_paths:
             references[name] = cover_pages.read(name)
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
-            name = f"covers/{slug}-intro-20261204.mp4"
-            references[name] = (root / name).read_bytes()
+            for suffix in ("20261204.mp4", "voice.m4a"):
+                name = f"covers/{slug}-intro-{suffix}"
+                references[name] = (root / name).read_bytes()
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

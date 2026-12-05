@@ -222,7 +222,10 @@
           const rect = shot.getBoundingClientRect();
           return rect.top <= line && rect.bottom > barBottom;
         });
-        if (index < 0) return;
+        if (index < 0) {
+          if (shots[0].getBoundingClientRect().top > line) select(0);
+          return;
+        }
         select(index);
         remember(shots[index]);
       });

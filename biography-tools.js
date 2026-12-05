@@ -258,7 +258,12 @@
     next.addEventListener('click', () => openShot(selected + 1));
     board.addEventListener('click', () => {
       const target = boards[selected];
+      const reopening = target.id && location.hash === '#' + target.id;
       jump(target, target.id);
+      if (!reopening) return;
+      const summary = target.matches('details') && target.querySelector(':scope > summary');
+      if (!summary && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+      (summary || target).focus({preventScroll: true});
     });
     copy.addEventListener('click', async () => {
       const source = prompts[selected];

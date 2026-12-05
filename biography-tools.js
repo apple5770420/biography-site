@@ -188,7 +188,10 @@
       for (let element = target; element; element = element.parentElement) {
         if (element.matches('details:not([open])')) element.open = true;
       }
-      if (hash && location.hash !== '#' + hash) location.hash = hash;
+      if (hash && location.hash !== '#' + hash) {
+        if (window.frameElement?.hasAttribute('data-site-work')) location.replace('#' + hash);
+        else location.hash = hash;
+      }
       target.scrollIntoView({block: 'start', behavior: 'instant'});
     }
     function openShot(index) {

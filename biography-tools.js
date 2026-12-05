@@ -195,8 +195,12 @@
       selected = index;
       request++;
       picker.value = index;
+      const control = document.activeElement;
       previous.disabled = index === 0;
       next.disabled = index === shots.length - 1;
+      if ((control === previous || control === next) && control.disabled) {
+        picker.focus({preventScroll: true});
+      }
       board.disabled = !boards[index];
       copy.disabled = !prompts[index];
       notice.textContent = '';

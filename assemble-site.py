@@ -144,16 +144,18 @@ try:
             source = references[name] if name in references else updates.get(name, base).read(name)
             transform = update_catalog if name == "people/catalog.json" else update_cards
             references[name] = transform(source)
-        for name in ("biography-tools.js", "biography-tools.css"):
+        for name in ("biography-tools.js", "biography-tools.css", "shot-assets.js", "shot-assets.css"):
             references[name] = (root / name).read_bytes()
         public_paths = set(base.namelist()) | updates.keys() | references.keys()
-        tool_pages = set(CARD_PAGES)
-        tool_pages.update(name for name in public_paths
-                          if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name))
-        for name in tool_pages:
+        work_pages = {name for name in public_paths
+                      if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
+        for name in set(CARD_PAGES) | work_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=5" data-web-only>\n'
             script = b'<script defer src="/biography-tools.js?v=14" data-web-only></script>\n'
+            if name in work_pages:
+                style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
+                script += b'<script defer src="/shot-assets.js?v=1" data-web-only></script>\n'
             if b"</head>" in source:
                 source = source.replace(b"</head>", style + b"</head>", 1)
             else:

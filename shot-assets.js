@@ -1,0 +1,140 @@
+(() => {
+  const shots = [...document.querySelectorAll('[id]')].filter(node =>
+    /^(?:shot-|s)\d{2,3}$/.test(node.id) && Number(node.id.match(/\d+$/)[0]) > 0);
+  if (!shots.length) return;
+
+  const columns = [
+    {label: '含字卡主圖', description: /含字卡|主分鏡|主圖|main storyboard/i, file: /(?:^|[-_])main(?:[-_.]|$)/i},
+    {label: '動畫底圖', description: /動畫底圖|無字底圖|無字動畫|乾淨底圖|無字主圖/i, file: /(?:^|[-_])(?:base|clean)(?:[-_.]|$)/i},
+    {label: '透明字卡', description: /透明.*字卡|字卡.*透明|透明.*PNG/i, file: /(?:^|[-_])overlay(?:[-_.]|$)/i},
+    {label: '八宮格', description: /八宮格|兩欄四列|2\s*[×x*]\s*4/i, file: /(?:board|grid)[-_]?(?:\d|[._-])/i},
+    {label: '有聲預演', description: /有聲|現場聲|配音|原聲|對白音軌/i},
+  ];
+  const image = /\.(?:webp|png|avif|jpe?g|gif)$/i;
+  const video = /\.(?:mp4|webm|mov|m4v)$/i;
+  const audio = /\.(?:m4a|mp3|wav|oga|ogg|aac|flac)$/i;
+  const draft = /草樣|暫用|占位|佔位|示意圖/;
+  const missing = /(?:待製|待補|缺件)/;
+
+  function filesFor(shot) {
+    const files = new Map();
+    for (const node of shot.querySelectorAll('img, a[href], video, video source, audio, audio source')) {
+      const source = node.getAttribute('href') || node.getAttribute('src') || node.getAttribute('data-src');
+      if (!source || !URL.canParse(source, document.baseURI)) continue;
+      const url = new URL(source, document.baseURI);
+      if (!/^https?:$/.test(url.protocol)) continue;
+      const path = url.pathname;
+      if (!image.test(path) && !video.test(path) && !audio.test(path)) continue;
+      const caption = node.closest('figure')?.querySelector('figcaption');
+      const label = [node.getAttribute('alt'), node.getAttribute('aria-label'), node.textContent,
+        caption?.textContent].filter(Boolean).join(' ');
+      const key = url.origin + path;
+      const file = files.get(key) ?? {path, name: path.split('/').at(-1), labels: []};
+      file.labels.push(label);
+      files.set(key, file);
+    }
+    return [...files.values()];
+  }
+
+  function statesFor(shot) {
+    const files = filesFor(shot);
+    const stills = files.filter(file => image.test(file.path));
+    const matches = (column, file) => column.file.test(file.name) ||
+      file.labels.some(label => column.description.test(label));
+    const dedicated = columns.slice(1, 4).map(column => stills.filter(file => matches(column, file)));
+    const excluded = new Set(dedicated.flat());
+    const main = stills.filter(file => !excluded.has(file) &&
+      (matches(columns[0], file) || file.labels.some(label => /9[:：]16.*(?:分鏡|場景參考圖)/.test(label)) ||
+        /(?:shot|frame)[-_]?0?\d+(?:[_-]v\d+)?\./i.test(file.name)));
+    const clips = files.filter(file => video.test(file.path));
+    const linkedAudio = clips.some(file => file.labels.some(label => columns[4].description.test(label))) ||
+      (clips.length && files.some(file => audio.test(file.path)));
+    const pending = [...shot.querySelectorAll('p,li,span,small,figcaption')]
+      .map(node => node.textContent.trim()).filter(text => text.length <= 100 && missing.test(text));
+    const isPending = column => pending.some(text => column.description.test(text));
+    const stillStates = [main, ...dedicated].map((items, index) => {
+      if (items.length) {
+        return items.every(file => file.labels.some(label => draft.test(label)))
+          ? ['draft', '草樣']
+          : index === 0 && !items.some(file => file.labels.some(label => /含字卡/.test(label)))
+            ? ['review', '主圖格式待核'] : ['listed', '已有素材'];
+      }
+      return isPending(columns[index]) ? ['missing', '待製'] : ['missing', '未列素材'];
+    });
+    return [...stillStates, linkedAudio ? ['listed', '已有聲音素材']
+      : clips.length ? ['review', '音軌待驗']
+      : ['missing', isPending(columns[4]) ? '待製' : '未列素材']];
+  }
+
+  const make = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const panel = make('details', '', 'shot-assets');
+  panel.id = 'shot-assets';
+  const title = make('summary', '素材總覽');
+  const controls = make('div', '', 'shot-assets-controls');
+  const toggle = make('input');
+  toggle.type = 'checkbox';
+  const label = make('label');
+  label.append(toggle, ' 只看缺件');
+  const type = make('select');
+  type.setAttribute('aria-label', '缺件素材類型');
+  type.append(new Option('所有素材', 'all'), new Option('四項圖資', 'stills'),
+    ...columns.map(({label}, index) => new Option(label, String(index))));
+  type.hidden = true;
+  const status = make('output');
+  status.setAttribute('role', 'status');
+  controls.append(label, type, status);
+  const hint = make('p', '依頁面已列出的素材判定。待製與未列素材算缺件。草樣與待驗項目另外標示。', 'shot-assets-hint');
+  const list = make('ol', '', 'shot-assets-list');
+  panel.append(title, controls, hint, list);
+
+  function render() {
+    type.hidden = !toggle.checked;
+    const rows = shots.map(shot => {
+      const states = statesFor(shot);
+      const row = make('li');
+      const number = shot.id.match(/\d+$/)[0];
+      const heading = shot.querySelector('h2,h3')?.textContent.trim().replace(/^\d+\s*[·．　]?\s+/, '');
+      const link = make('a', `第 ${number} 鏡${heading ? ' · ' + heading : ''}`);
+      link.href = '#' + shot.id;
+      link.addEventListener('click', event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        for (let parent = shot.parentElement; parent; parent = parent.parentElement) {
+          if (parent.matches('details:not([open])')) parent.open = true;
+        }
+      }, {capture: true});
+      const cells = make('dl');
+      states.forEach(([state, text], index) => {
+        const cell = make('div');
+        cell.dataset.state = state;
+        cell.append(make('dt', columns[index].label), make('dd', text));
+        cells.append(cell);
+      });
+      const gaps = states.some(([state], index) => state === 'missing' &&
+        (!toggle.checked || type.value === 'all' || (type.value === 'stills' && index < 4) ||
+          type.value === String(index)));
+      row.hidden = toggle.checked && !gaps;
+      row.append(link, cells);
+      return {row, gaps};
+    });
+    list.replaceChildren(...rows.map(({row}) => row));
+    const gaps = rows.filter(row => row.gaps).length;
+    status.textContent = `共 ${shots.length} 鏡，${gaps} 鏡有缺件${toggle.checked && !gaps ? '，目前沒有缺件。' : '。'}`;
+  }
+
+  toggle.addEventListener('change', render);
+  type.addEventListener('change', render);
+  panel.addEventListener('toggle', () => { if (panel.open) render(); });
+  // Put the overview next to the work navigation, regardless of the legacy page template.
+  const masthead = document.querySelector('.work-masthead');
+  const main = document.querySelector('main');
+  if (masthead) masthead.after(panel);
+  else if (main) main.prepend(panel);
+  else if (shots[0].parentElement.matches('ol, ul')) shots[0].parentElement.before(panel);
+  else shots[0].before(panel);
+  if (location.hash === '#shot-assets') panel.open = true;
+})();

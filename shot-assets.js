@@ -1,7 +1,6 @@
 (() => {
-  const shots = [...document.querySelectorAll('[id]')].filter(node =>
+  const findShots = doc => [...doc.querySelectorAll('[id]')].filter(node =>
     /^(?:shot-|s)\d{2,3}$/.test(node.id) && Number(node.id.match(/\d+$/)[0]) > 0);
-  if (!shots.length) return;
 
   const columns = [
     {label: '含字卡主圖', description: /含字卡|主分鏡|主圖|main storyboard/i, file: /(?:^|[-_])main(?:[-_.]|$)/i},
@@ -16,13 +15,13 @@
   const draft = /草樣|暫用|占位|佔位|示意圖/;
   const missing = /(?:待製|待補|缺件)/;
 
-  function filesFor(shot) {
+  function filesFor(shot, base, hasFile) {
     const files = new Map();
     for (const node of shot.querySelectorAll('img, a[href], video, video source, audio, audio source')) {
       const source = node.getAttribute('href') || node.getAttribute('src') || node.getAttribute('data-src');
-      if (!source || !URL.canParse(source, document.baseURI)) continue;
-      const url = new URL(source, document.baseURI);
-      if (!/^https?:$/.test(url.protocol)) continue;
+      if (!source || !URL.canParse(source, base)) continue;
+      const url = new URL(source, base);
+      if (!/^https?:$/.test(url.protocol) || !hasFile(url)) continue;
       const path = url.pathname;
       if (!image.test(path) && !video.test(path) && !audio.test(path)) continue;
       const caption = node.closest('figure')?.querySelector('figcaption');
@@ -36,8 +35,8 @@
     return [...files.values()];
   }
 
-  function statesFor(shot) {
-    const files = filesFor(shot);
+  function statesFor(shot, base = document.baseURI, hasFile = () => true) {
+    const files = filesFor(shot, base, hasFile);
     const stills = files.filter(file => image.test(file.path));
     const matches = (column, file) => column.file.test(file.name) ||
       file.labels.some(label => column.description.test(label));
@@ -65,6 +64,10 @@
       : clips.length ? ['review', '音軌待驗']
       : ['missing', isPending(columns[4]) ? '待製' : '未列素材']];
   }
+
+  window.biographyShotAssets = {findShots, statesFor, labels: columns.map(column => column.label)};
+  const shots = findShots(document);
+  if (!shots.length) return;
 
   const make = (tag, text, className) => {
     const node = document.createElement(tag);

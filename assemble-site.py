@@ -144,18 +144,49 @@ try:
             source = references[name] if name in references else updates.get(name, base).read(name)
             transform = update_catalog if name == "people/catalog.json" else update_cards
             references[name] = transform(source)
-        for name in ("biography-tools.js", "biography-tools.css", "shot-assets.js", "shot-assets.css"):
+        for name in ("biography-tools.js", "biography-tools.css", "shot-assets.js", "shot-assets.css", "site-audit.js", "site-audit.css"):
             references[name] = (root / name).read_bytes()
         public_paths = set(base.namelist()) | updates.keys() | references.keys()
+        references["site-audit-files.json"] = json.dumps(
+            sorted(name for name in public_paths if re.search(r"\.(?:webp|png|avif|jpe?g|gif|mp4|webm|mov|m4v|m4a|mp3|wav|oga|ogg|aac|flac)$", name, re.I)),
+            ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        audit_markup = """
+<details class="site-audit" id="site-audit">
+  <summary>全站缺件與頁面差異</summary>
+  <p>比對人物冊的作品頁。站內素材路徑會對照發布清單，外部連結與畫面細節仍需另行驗證。</p>
+  <div class="site-audit-controls">
+    <select aria-label="篩選檢查結果">
+      <option value="all">全部作品</option><option value="missing">有圖資缺件</option>
+      <option value="layout">有頁面差異</option><option value="broken">有未發布路徑</option>
+      <option value="failed">未能檢查</option>
+    </select>
+    <button type="button">重新檢查</button>
+    <output role="status"></output>
+  </div>
+  <div class="site-audit-results"></div>
+</details>
+""".encode("utf-8")
         work_pages = {name for name in public_paths
                       if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
         for name in set(CARD_PAGES) | work_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=5" data-web-only>\n'
             script = b'<script defer src="/biography-tools.js?v=14" data-web-only></script>\n'
-            if name in work_pages:
-                style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
-                script += b'<script defer src="/shot-assets.js?v=1" data-web-only></script>\n'
+            if name in CARD_PAGES:
+                style += b'<link rel="stylesheet" href="/site-audit.css?v=1" data-web-only>\n'
+            if name == "people/index.html":
+                marker = b'<div class="issue-grid" id="all-people">'
+                if marker not in source:
+                    raise ValueError("Missing people catalogue for site audit")
+                source = source.replace(marker, audit_markup + marker, 1)
+                source = source.replace(b'href="#all-people">', 'href="#site-audit">全站檢查</a><a href="#all-people">'.encode("utf-8"), 1)
+            if name in work_pages or name in CARD_PAGES:
+                if name in work_pages:
+                    style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
+                script += b'<script defer src="/shot-assets.js?v=2" data-web-only></script>\n'
+            if name in CARD_PAGES:
+                script += b'<script defer src="/site-audit.js?v=1" data-web-only></script>\n'
             if b"</head>" in source:
                 source = source.replace(b"</head>", style + b"</head>", 1)
             else:

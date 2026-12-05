@@ -5,6 +5,8 @@ from pathlib import Path, PurePosixPath
 import json
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from people_card_copy import CARD_PAGES, update_cards, update_catalog
+
 root = Path(__file__).resolve().parent
 site = root / "biography-site.zip"
 out = root / "biography-site.build.tmp"
@@ -137,6 +139,10 @@ try:
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"
                 references[name] = (root / name).read_bytes()
+        for name in CARD_PAGES + ("people/catalog.json",):
+            source = references[name] if name in references else updates.get(name, base).read(name)
+            transform = update_catalog if name == "people/catalog.json" else update_cards
+            references[name] = transform(source)
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

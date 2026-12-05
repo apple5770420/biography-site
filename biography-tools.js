@@ -176,12 +176,15 @@
       try { localStorage.setItem(progressKey(path), JSON.stringify({id: shot.id})); } catch {}
     }
     function showManual(visible) {
+      if (manual.hidden === !visible) return;
       manual.hidden = !visible;
       dismiss.hidden = !visible;
+      // An immediate shot jump needs the collapsed toolbar height before ResizeObserver runs.
+      if (!visible) viewport.style.setProperty('--biography-tools-height', bar.offsetHeight + 'px');
     }
     function closeManual() {
-      showManual(false);
       notice.textContent = '';
+      showManual(false);
       copy.focus({preventScroll: true});
     }
     dismiss.addEventListener('click', closeManual);
@@ -248,6 +251,8 @@
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
+        // Keep the original shot and its text selection until manual copying ends.
+        if (!manual.hidden) return;
         const barBottom = bar.getBoundingClientRect().bottom;
         const line = barBottom + Math.min(120, innerHeight * .18);
         const index = shots.findLastIndex(shot => {

@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 import json
+import re
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from people_card_copy import CARD_PAGES, update_cards, update_catalog
@@ -143,6 +144,22 @@ try:
             source = references[name] if name in references else updates.get(name, base).read(name)
             transform = update_catalog if name == "people/catalog.json" else update_cards
             references[name] = transform(source)
+        for name in ("biography-tools.js", "biography-tools.css"):
+            references[name] = (root / name).read_bytes()
+        public_paths = set(base.namelist()) | updates.keys() | references.keys()
+        tool_pages = set(CARD_PAGES)
+        tool_pages.update(name for name in public_paths
+                          if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name))
+        for name in tool_pages:
+            source = references[name] if name in references else updates.get(name, base).read(name)
+            style = b'<link rel="stylesheet" href="/biography-tools.css?v=1" data-web-only>\n'
+            script = b'<script defer src="/biography-tools.js?v=1" data-web-only></script>\n'
+            if b"</head>" in source:
+                source = source.replace(b"</head>", style + b"</head>", 1)
+            else:
+                script = style + script
+            references[name] = (source.replace(b"</body>", script + b"</body>", 1)
+                                if b"</body>" in source else source + b"\n" + script)
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

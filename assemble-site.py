@@ -152,8 +152,8 @@ try:
                           if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name))
         for name in tool_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
-            style = b'<link rel="stylesheet" href="/biography-tools.css?v=2" data-web-only>\n'
-            script = b'<script defer src="/biography-tools.js?v=9" data-web-only></script>\n'
+            style = b'<link rel="stylesheet" href="/biography-tools.css?v=3" data-web-only>\n'
+            script = b'<script defer src="/biography-tools.js?v=10" data-web-only></script>\n'
             if b"</head>" in source:
                 source = source.replace(b"</head>", style + b"</head>", 1)
             else:

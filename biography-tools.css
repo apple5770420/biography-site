@@ -58,6 +58,9 @@
 .biography-shot-tools button:nth-child(3) { width: 44px; padding-inline: 0; font-size: 1.25rem; }
 .biography-shot-tools button:disabled { opacity: .55; cursor: default; }
 .biography-shot-tools output { flex-basis: 100%; }
+.biography-shot-tools output:has(+ .biography-copy-dismiss:not([hidden])) {
+  flex: 1 1 auto;
+}
 /* Keep the live region available to assistive technology before a message. */
 .biography-shot-tools output:empty {
   position: absolute;

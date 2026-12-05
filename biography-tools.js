@@ -133,6 +133,9 @@
     const board = button('八宮格', '看這一鏡的八宮格');
     const copy = button('複製全文', '複製全文（本鏡 Seedance 指令）');
     const notice = status();
+    const dismiss = button('關閉手動複製');
+    dismiss.className = 'biography-copy-dismiss';
+    dismiss.hidden = true;
     const manual = make('textarea', '', {hidden: true, readOnly: true});
     manual.setAttribute('aria-label', '可手動複製的指令全文');
     const findBoard = shot => {
@@ -151,7 +154,7 @@
       const label = shot.querySelector('h2,h3')?.textContent.trim().replace(/^\d{1,3}\s*[·．　]?[\s　]+/, '') || '';
       picker.append(new Option(`第 ${number} 鏡${label ? ' · ' + label : ''}`, String(index)));
     });
-    bar.append(previous, picker, next, board, copy, notice, manual);
+    bar.append(previous, picker, next, board, copy, notice, dismiss, manual);
     const clearance = make('div', '', {className: 'biography-shot-clearance'});
     clearance.setAttribute('aria-hidden', 'true');
     const skipTimeline = document.querySelector("body > .work-skip-timeline");
@@ -172,6 +175,21 @@
       lastSaved = shot.id;
       try { localStorage.setItem(progressKey(path), JSON.stringify({id: shot.id})); } catch {}
     }
+    function showManual(visible) {
+      manual.hidden = !visible;
+      dismiss.hidden = !visible;
+    }
+    function closeManual() {
+      showManual(false);
+      notice.textContent = '';
+      copy.focus({preventScroll: true});
+    }
+    dismiss.addEventListener('click', closeManual);
+    bar.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || ![manual, dismiss].includes(event.target)) return;
+      event.preventDefault();
+      closeManual();
+    });
     function select(index) {
       if (index === selected) return;
       selected = index;
@@ -182,7 +200,7 @@
       board.disabled = !boards[index];
       copy.disabled = !prompts[index];
       notice.textContent = '';
-      manual.hidden = true;
+      showManual(false);
     }
     function jump(target, hash) {
       for (let element = target; element; element = element.parentElement) {
@@ -246,7 +264,7 @@
         return;
       }
       const current = ++request;
-      manual.hidden = true;
+      showManual(false);
       const previousFocus = document.activeElement;
       notice.textContent = '正在複製全文…';
       try {
@@ -255,7 +273,7 @@
       } catch {
         if (current !== request) return;
         manual.value = text;
-        manual.hidden = false;
+        showManual(true);
         if (document.activeElement === previousFocus) {
           manual.focus();
           manual.select();

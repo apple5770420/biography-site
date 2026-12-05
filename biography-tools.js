@@ -236,6 +236,7 @@
       }
       const current = ++request;
       manual.hidden = true;
+      const previousFocus = document.activeElement;
       notice.textContent = '正在複製全文…';
       try {
         await navigator.clipboard.writeText(text);
@@ -244,8 +245,10 @@
         if (current !== request) return;
         manual.value = text;
         manual.hidden = false;
-        manual.focus();
-        manual.select();
+        if (document.activeElement === previousFocus) {
+          manual.focus();
+          manual.select();
+        }
         notice.textContent = '請選取下方全文複製';
       }
     });

@@ -1,0 +1,18 @@
+.site-audit {
+  border: 1px solid #94815b;
+  border-radius: .4rem;
+  padding: .75rem;
+  margin-block: 1rem;
+  background: #172631;
+  color: #f8ecd5;
+}
+.site-audit summary { padding: .4rem 0; cursor: pointer; font-weight: 700; }
+.site-audit-controls { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.site-audit button, .site-audit select {
+  min-height: 44px; padding: .35rem .5rem; border: 1px solid #94815b;
+  border-radius: .35rem; background: #f8ecd5; color: #172631; font: inherit;
+}
+.site-audit-results article { border-top: 1px solid #94815b; padding-block: .65rem; overflow-wrap: anywhere; }
+.site-audit-results article[hidden] { display: none; }
+.site-audit-results h3, .site-audit-results p { margin: .35rem 0; color: inherit; }
+.site-audit-results a { display: inline-block; padding: .35rem .25rem; color: #ffe1a4; text-decoration: underline; }

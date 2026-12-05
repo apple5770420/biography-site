@@ -226,8 +226,18 @@
         focusTarget.focus({preventScroll: true});
       }
     }
+    function findAnchor() {
+      const id = location.hash.slice(1);
+      const exact = document.getElementById(id);
+      if (exact || !id.includes('%')) return exact;
+      try {
+        return document.getElementById(decodeURIComponent(id));
+      } catch {
+        return null;
+      }
+    }
     function syncAnchor() {
-      const element = document.getElementById(location.hash.slice(1));
+      const element = findAnchor();
       const index = shots.findIndex(shot => element && shot.contains(element));
       if (index < 0) return;
       select(index);
@@ -292,6 +302,25 @@
     });
     select(0);
     syncAnchor();
+    const initialBoard = findAnchor();
+    if (initialBoard && boards.includes(initialBoard)) {
+      const controller = new AbortController();
+      const {signal} = controller;
+      const cancel = () => controller.abort();
+      for (const event of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'hashchange']) {
+        window.addEventListener(event, cancel, {passive: true, signal});
+      }
+      // Board IDs and the fixed toolbar are added at runtime, after native fragment navigation can run.
+      const align = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        cancel();
+        const bounds = initialBoard.getBoundingClientRect();
+        const visible = bounds.bottom > bar.getBoundingClientRect().bottom && bounds.top < innerHeight;
+        if (!visible || initialBoard.matches('details:not([open])')) jump(initialBoard);
+      }));
+      if (document.readyState === 'complete') align();
+      else window.addEventListener('load', align, {once: true, signal});
+    }
     window.addEventListener('hashchange', syncAnchor);
     window.addEventListener('scroll', syncScroll, {passive: true});
   }

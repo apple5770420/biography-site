@@ -195,9 +195,14 @@
       target.scrollIntoView({block: 'start', behavior: 'instant'});
     }
     function openShot(index) {
+      const control = document.activeElement;
       select(index);
       remember(shots[index]);
       jump(shots[index], shots[index].id);
+      if ([previous, picker, next].includes(control)) {
+        const focusTarget = control.disabled ? picker : control;
+        focusTarget.focus({preventScroll: true});
+      }
     }
     function syncAnchor() {
       const element = document.getElementById(location.hash.slice(1));

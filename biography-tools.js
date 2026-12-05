@@ -185,7 +185,7 @@
       manual.hidden = true;
     }
     function jump(target, hash) {
-      for (let element = target.parentElement; element; element = element.parentElement) {
+      for (let element = target; element; element = element.parentElement) {
         if (element.matches('details:not([open])')) element.open = true;
       }
       if (hash && location.hash !== '#' + hash) location.hash = hash;

@@ -131,7 +131,7 @@
     const picker = make('select', '');
     picker.setAttribute('aria-label', '跳到鏡號');
     const board = button('八宮格', '看這一鏡的八宮格');
-    const copy = button('複製指令', '複製這一鏡的 Seedance 指令全文');
+    const copy = button('複製全文', '複製全文（本鏡 Seedance 指令）');
     const notice = status();
     const manual = make('textarea', '', {hidden: true, readOnly: true});
     manual.setAttribute('aria-label', '可手動複製的指令全文');

@@ -154,7 +154,9 @@
     bar.append(previous, picker, next, board, copy, notice, manual);
     const clearance = make('div', '', {className: 'biography-shot-clearance'});
     clearance.setAttribute('aria-hidden', 'true');
-    document.body.prepend(bar, clearance);
+    const skipTimeline = document.querySelector("body > .work-skip-timeline");
+    if (skipTimeline) skipTimeline.after(bar, clearance);
+    else document.body.prepend(bar, clearance);
     const viewport = document.documentElement;
     viewport.classList.add('biography-has-shot-tools');
     new ResizeObserver(() => {

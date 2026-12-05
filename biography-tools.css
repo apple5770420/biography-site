@@ -53,9 +53,19 @@
   font: 600 .84rem/1.25 system-ui, sans-serif;
 }
 
-.biography-shot-tools select { flex: 1 1 4rem; min-width: 0; max-width: 15rem; }
+.biography-shot-tools select { flex: 1 1 4rem; min-width: min(7em, 100%); max-width: 15rem; }
 .biography-shot-tools button:first-child,
 .biography-shot-tools button:nth-child(3) { width: 44px; padding-inline: 0; font-size: 1.25rem; }
+@media (max-width: 360px) {
+  .biography-shot-tools {
+    column-gap: .2rem;
+    padding-inline: max(.375rem, env(safe-area-inset-left)) max(.375rem, env(safe-area-inset-right));
+  }
+  .biography-shot-tools > button {
+    min-width: 44px;
+    padding-inline: .25rem;
+  }
+}
 .biography-shot-tools button:disabled { opacity: .55; cursor: default; }
 .biography-shot-tools output { flex-basis: 100%; }
 .biography-shot-tools output:has(+ .biography-copy-dismiss:not([hidden])) {

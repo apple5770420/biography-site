@@ -130,8 +130,8 @@
     };
 
     async function run() {
-      if (retry.disabled) return;
-      retry.disabled = true;
+      if (retry.getAttribute('aria-disabled') === 'true') return;
+      retry.setAttribute('aria-disabled', 'true');
       summary = '';
       list.replaceChildren();
       status.textContent = '正在讀取發布清單…';
@@ -157,7 +157,7 @@
         (counts('failed') ? ` · ${counts('failed')} 部未能檢查` : '') +
         (index ? '' : ' · 發布清單無法讀取，站內檔案未核對');
       applyFilter();
-      retry.disabled = false;
+      retry.removeAttribute('aria-disabled');
     }
 
     filter.addEventListener('change', applyFilter);

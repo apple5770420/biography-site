@@ -12,6 +12,7 @@
   min-height: 44px; padding: .35rem .5rem; border: 1px solid #94815b;
   border-radius: .35rem; background: #f8ecd5; color: #172631; font: inherit;
 }
+.site-audit button[aria-disabled=true] { cursor: wait; }
 .site-audit-results article { border-top: 1px solid #94815b; padding-block: .65rem; overflow-wrap: anywhere; }
 .site-audit-results article[hidden] { display: none; }
 .site-audit-results h3, .site-audit-results p { margin: .35rem 0; color: inherit; }

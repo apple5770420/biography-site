@@ -174,7 +174,7 @@ try:
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=5" data-web-only>\n'
             script = b'<script defer src="/biography-tools.js?v=14" data-web-only></script>\n'
             if name in CARD_PAGES:
-                style += b'<link rel="stylesheet" href="/site-audit.css?v=1" data-web-only>\n'
+                style += b'<link rel="stylesheet" href="/site-audit.css?v=2" data-web-only>\n'
             if name == "people/index.html":
                 marker = b'<div class="issue-grid" id="all-people">'
                 if marker not in source:
@@ -186,7 +186,7 @@ try:
                     style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
                 script += b'<script defer src="/shot-assets.js?v=3" data-web-only></script>\n'
             if name in CARD_PAGES:
-                script += b'<script defer src="/site-audit.js?v=2" data-web-only></script>\n'
+                script += b'<script defer src="/site-audit.js?v=3" data-web-only></script>\n'
             if b"</head>" in source:
                 source = source.replace(b"</head>", style + b"</head>", 1)
             else:

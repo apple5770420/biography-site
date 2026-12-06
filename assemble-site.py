@@ -181,6 +181,12 @@ try:
                       if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
         for name in set(CARD_PAGES) | work_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
+            if name == "works/yamamoto/battle/index.html":
+                source = re.sub(
+                    rb'(<button type="button" data-eight-copy="#prompt-([0-9]{2})")>',
+                    lambda match: match[1] + f' aria-label="複製全文（第 {match[2].decode("ascii")} 鏡 Seedance 指令）">'.encode(),
+                    source,
+                )
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=6" data-web-only>\n'
             script = b'<script defer src="/biography-tools.js?v=15" data-web-only></script>\n'
             if name in CARD_PAGES:

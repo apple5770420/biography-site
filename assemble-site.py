@@ -179,7 +179,7 @@ try:
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=5" data-web-only>\n'
             script = b'<script defer src="/biography-tools.js?v=14" data-web-only></script>\n'
             if name in CARD_PAGES:
-                style += b'<link rel="stylesheet" href="/site-audit.css?v=2" data-web-only>\n'
+                style += b'<link rel="stylesheet" href="/site-audit.css?v=3" data-web-only>\n'
             if name == "people/index.html":
                 marker = b'<div class="issue-grid" id="all-people">'
                 if marker not in source:

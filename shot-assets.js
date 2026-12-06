@@ -21,9 +21,10 @@
       const source = node.getAttribute('href') || node.getAttribute('src') || node.getAttribute('data-src');
       if (!source || !URL.canParse(source, base)) continue;
       const url = new URL(source, base);
-      if (!/^https?:$/.test(url.protocol) || !hasFile(url)) continue;
+      if (!/^https?:$/.test(url.protocol)) continue;
       const path = url.pathname;
       if (!image.test(path) && !video.test(path) && !audio.test(path)) continue;
+      if (!hasFile(url)) continue;
       const caption = node.closest('figure')?.querySelector('figcaption');
       const label = [node.getAttribute('alt'), node.getAttribute('aria-label'), node.textContent,
         caption?.textContent].filter(Boolean).join(' ');

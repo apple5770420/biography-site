@@ -136,6 +136,11 @@ try:
             raise ValueError("Unexpected cover player update paths")
         for name in cover_paths:
             references[name] = cover_pages.read(name)
+        inoue_page = "works/inoue/index.html"
+        mobile_figure = b".layout figure{width:min(100%,260px)}"
+        references[inoue_page] = references[inoue_page].replace(
+            mobile_figure, b".layout figure{width:min(100%,360px);margin-inline:auto}", 1
+        )
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"

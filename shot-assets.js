@@ -29,8 +29,9 @@
       const label = [node.getAttribute('alt'), node.getAttribute('aria-label'), node.textContent,
         caption?.textContent].filter(Boolean).join(' ');
       const key = url.origin + path;
-      const file = files.get(key) ?? {path, name: path.split('/').at(-1), labels: []};
+      const file = files.get(key) ?? {path, name: path.split('/').at(-1), labels: [], sceneReference: false};
       file.labels.push(label);
+      file.sceneReference ||= node.matches('img[data-scene-reference]');
       files.set(key, file);
     }
     return [...files.values()];
@@ -38,7 +39,8 @@
 
   function statesFor(shot, base = document.baseURI, hasFile = () => true) {
     const files = filesFor(shot, base, hasFile);
-    const stills = files.filter(file => image.test(file.path));
+    const stills = files.filter(file => image.test(file.path) && !file.sceneReference);
+    const hasSceneReference = files.some(file => file.sceneReference);
     const matches = (column, file) => column.file.test(file.name) ||
       file.labels.some(label => column.description.test(label));
     const dedicated = columns.slice(1, 4).map(column => stills.filter(file => matches(column, file)));
@@ -59,6 +61,7 @@
           : index === 0 && !items.some(file => file.labels.some(label => /含字卡/.test(label)))
             ? ['review', '主圖格式待核'] : ['listed', '已有素材'];
       }
+      if (index === 0 && hasSceneReference) return ['missing', '僅有場景參考'];
       return isPending(columns[index]) ? ['missing', '待製'] : ['missing', '未列素材'];
     });
     return [...stillStates, linkedAudio ? ['listed', '已有聲音素材']
@@ -92,7 +95,7 @@
   const status = make('output');
   status.setAttribute('role', 'status');
   controls.append(label, type, status);
-  const hint = make('p', '依頁面已列出的素材判定。待製與未列素材算缺件。草樣與待驗項目另外標示。', 'shot-assets-hint');
+  const hint = make('p', '依頁面已列出的素材判定。待製、未列素材與僅有場景參考都算缺件。草樣與待驗項目另外標示。', 'shot-assets-hint');
   const list = make('ol', '', 'shot-assets-list');
   panel.append(title, controls, hint, list);
 

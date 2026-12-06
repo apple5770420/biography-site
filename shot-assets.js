@@ -53,7 +53,8 @@
     const sourceImage = source && [...shot.querySelectorAll('img[src]')].find(image =>
       new URL(image.getAttribute('src'), base).href === source.href);
     const canExportTitle = sourceImage && hasFile(source);
-    const canExportMain = canExportTitle && source.origin === new URL(base).origin &&
+    // Catalogue audits parse static HTML, before the download buttons exist.
+    const hasPublishedAnimationBase = canExportTitle && source.origin === new URL(base).origin &&
       !sourceImage.hasAttribute('data-scene-reference') &&
       !draft.test([sourceImage.alt, sourceImage.closest('figure')?.querySelector('figcaption')?.textContent].join(' '));
     const stills = files.filter(file => image.test(file.path) && !file.sceneReference);
@@ -72,13 +73,14 @@
       .map(node => node.textContent.trim()).filter(text => text.length <= 100 && missing.test(text));
     const isPending = column => pending.some(text => column.description.test(text));
     const stillStates = [main, ...dedicated].map((items, index) => {
-      if (index === 0 && canExportMain) return ['listed', '可產生 JPG'];
+      if (index === 0 && hasPublishedAnimationBase) return ['listed', '可產生 JPG'];
       if (items.length) {
         return items.every(file => file.labels.some(label => draft.test(label)))
           ? ['draft', '草樣']
           : index === 0 && !items.some(file => file.labels.some(label => /含字卡/.test(label)))
             ? ['review', '主圖格式待核'] : ['listed', '已有素材'];
       }
+      if (index === 1 && hasPublishedAnimationBase) return ['listed', '已有素材'];
       if (index === 2 && canExportTitle) return ['listed', '可產生 PNG'];
       if (index === 0 && hasSceneReference) return ['missing', '僅有場景參考'];
       return isPending(columns[index]) ? ['missing', '待製'] : ['missing', '未列素材'];

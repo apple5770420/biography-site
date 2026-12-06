@@ -200,7 +200,7 @@ try:
                     source,
                 )
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=6" data-web-only>\n'
-            script = b'<script defer src="/biography-tools.js?v=15" data-web-only></script>\n'
+            script = b'<script defer src="/biography-tools.js?v=16" data-web-only></script>\n'
             if name in CARD_PAGES:
                 style += b'<link rel="stylesheet" href="/site-audit.css?v=3" data-web-only>\n'
             if name == "people/index.html":

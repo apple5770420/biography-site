@@ -162,9 +162,21 @@
     else document.body.prepend(bar, clearance);
     const viewport = document.documentElement;
     viewport.classList.add('biography-has-shot-tools');
-    new ResizeObserver(() => {
+    const bottomControls = document.querySelectorAll('.biography-music, .tc-bar');
+    const updateScrollPadding = () => {
       viewport.style.setProperty('--biography-tools-height', bar.offsetHeight + 'px');
-    }).observe(bar);
+      let bottom = 0;
+      for (const control of bottomControls) {
+        if (getComputedStyle(control).position !== 'fixed' || !control.offsetHeight) continue;
+        bottom = Math.max(bottom, viewport.clientHeight - control.getBoundingClientRect().top);
+      }
+      viewport.style.scrollPaddingBottom = bottom ? Math.ceil(bottom + 8) + 'px' : '';
+    };
+    const controlSize = new ResizeObserver(updateScrollPadding);
+    controlSize.observe(bar);
+    bottomControls.forEach(control => controlSize.observe(control));
+    window.addEventListener('resize', updateScrollPadding, {passive: true});
+    updateScrollPadding();
 
     let selected = -1;
     let request = 0;

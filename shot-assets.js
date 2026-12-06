@@ -14,6 +14,16 @@
   const audio = /\.(?:m4a|mp3|wav|oga|ogg|aac|flac)$/i;
   const draft = /草樣|暫用|占位|佔位|示意圖/;
   const missing = /(?:待製|待補|缺件)/;
+  let titleManifest;
+
+  async function titleSourcesFor(doc, base) {
+    if (!doc.querySelector('script[src^="/shot-titles/cards.js"]')) return {};
+    titleManifest ??= fetch('/shot-titles/scenes.json', {signal: AbortSignal.timeout(8000)})
+      .then(response => response.ok ? response.json() : {})
+      .catch(() => ({}));
+    const route = new URL(base).pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+    return (await titleManifest)[route]?.[1] || {};
+  }
 
   function filesFor(shot, base, hasFile) {
     const files = new Map();
@@ -37,7 +47,7 @@
     return [...files.values()];
   }
 
-  function statesFor(shot, base = document.baseURI, hasFile = () => true) {
+  function statesFor(shot, {base = document.baseURI, hasFile = () => true, titleSource} = {}) {
     const files = filesFor(shot, base, hasFile);
     const stills = files.filter(file => image.test(file.path) && !file.sceneReference);
     const hasSceneReference = files.some(file => file.sceneReference);
@@ -61,6 +71,12 @@
           : index === 0 && !items.some(file => file.labels.some(label => /含字卡/.test(label)))
             ? ['review', '主圖格式待核'] : ['listed', '已有素材'];
       }
+      if (index === 2 && titleSource) {
+        const source = new URL(titleSource, base);
+        const hasSourceImage = [...shot.querySelectorAll('img[src]')].some(image =>
+          new URL(image.getAttribute('src'), base).href === source.href);
+        if (hasSourceImage && hasFile(source)) return ['listed', '可產生 PNG'];
+      }
       if (index === 0 && hasSceneReference) return ['missing', '僅有場景參考'];
       return isPending(columns[index]) ? ['missing', '待製'] : ['missing', '未列素材'];
     });
@@ -69,7 +85,7 @@
       : ['missing', isPending(columns[4]) ? '待製' : '未列素材']];
   }
 
-  window.biographyShotAssets = {findShots, statesFor, labels: columns.map(column => column.label)};
+  window.biographyShotAssets = {findShots, statesFor, titleSourcesFor, labels: columns.map(column => column.label)};
   const shots = findShots(document);
   if (!shots.length) return;
 
@@ -95,14 +111,15 @@
   const status = make('output');
   status.setAttribute('role', 'status');
   controls.append(label, type, status);
-  const hint = make('p', '依頁面已列出的素材判定。待製、未列素材與僅有場景參考都算缺件。草樣與待驗項目另外標示。', 'shot-assets-hint');
+  const hint = make('p', '「可產生 PNG」表示可在該鏡下載即時產生的透明字卡。待製、未列素材與僅有場景參考都算缺件，草樣與待驗項目另列。', 'shot-assets-hint');
   const list = make('ol', '', 'shot-assets-list');
   panel.append(title, controls, hint, list);
+  let titleSources = {};
 
   function render() {
     type.hidden = !toggle.checked;
     const rows = shots.map(shot => {
-      const states = statesFor(shot);
+      const states = statesFor(shot, {titleSource: titleSources[shot.id]?.[2]});
       const row = make('li');
       const number = shot.id.match(/\d+$/)[0];
       const heading = shot.querySelector('h2,h3')?.textContent.trim().replace(/^\d+\s*[·．　]?\s+/, '');
@@ -135,7 +152,12 @@
 
   toggle.addEventListener('change', render);
   type.addEventListener('change', render);
-  panel.addEventListener('toggle', () => { if (panel.open) render(); });
+  panel.addEventListener('toggle', async () => {
+    if (!panel.open) return;
+    status.textContent = '正在核對素材…';
+    titleSources = await titleSourcesFor(document, document.baseURI);
+    if (panel.open) render();
+  });
   // Put the overview next to the work navigation, regardless of the legacy page template.
   const masthead = document.querySelector('.work-masthead');
   const main = document.querySelector('main');

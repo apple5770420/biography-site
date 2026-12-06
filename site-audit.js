@@ -13,8 +13,9 @@
     return response;
   };
 
-  function inspect(doc, base, index) {
-    const {findShots, statesFor, labels} = window.biographyShotAssets;
+  async function inspect(doc, base, index) {
+    const {findShots, statesFor, titleSourcesFor, labels} = window.biographyShotAssets;
+    const titleSources = await titleSourcesFor(doc, base);
     const shots = findShots(doc);
     const differences = [];
     const broken = new Set();
@@ -37,7 +38,7 @@
     const reviews = new Map();
     let audioMissing = 0;
     for (const shot of shots) {
-      const states = statesFor(shot, base, hasFile);
+      const states = statesFor(shot, {base, hasFile, titleSource: titleSources[shot.id]?.[2]});
       for (const [position, [state]] of states.entries()) {
         if (position === 4) {
           if (state === 'missing') audioMissing++;
@@ -144,7 +145,7 @@
           try {
             const response = await get(works[i].url);
             const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-            results[i] = inspect(doc, response.url, index);
+            results[i] = await inspect(doc, response.url, index);
           } catch { results[i] = null; }
           checked++;
           if (checked < works.length && checked % progressStep === 0) {

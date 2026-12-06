@@ -251,12 +251,13 @@
         return null;
       }
     }
-    function syncAnchor() {
+    function syncAnchor(revealBoard = false) {
       const element = findAnchor();
       const index = shots.findIndex(shot => element && shot.contains(element));
       if (index < 0) return;
       select(index);
       remember(shots[index]);
+      if (revealBoard && boards[index] === element) jump(element);
     }
     function syncScroll() {
       if (queued) return;
@@ -336,7 +337,8 @@
       if (document.readyState === 'complete') align();
       else window.addEventListener('load', align, {once: true, signal});
     }
-    window.addEventListener('hashchange', syncAnchor);
+    // Reveal and align a board after the browser handles the fragment.
+    window.addEventListener('hashchange', () => syncAnchor(true));
     window.addEventListener('scroll', syncScroll, {passive: true});
   }
 

@@ -16,6 +16,18 @@ guan_yu_metadata = "guan-yu-copy-update-base.json"
 dialogue_metadata = "dialogue-language-base.json"
 timeline_metadata = "work-timeline-keyboard-base.json"
 lee_metadata = "lee-opening-load-base.json"
+catalogue_pages = set(CARD_PAGES) | {"people/kr/index.html"}
+cover_posters_script = b"""<script>
+new MutationObserver(records => {
+  for (const {target: video} of records) {
+    if (video.matches('video[data-cover-poster]:not([hidden])')) {
+      video.poster = video.dataset.coverPoster;
+      delete video.dataset.coverPoster;
+    }
+  }
+}).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden']});
+</script>
+"""
 
 
 def localize_storyboard_references(base, updates):
@@ -209,6 +221,14 @@ try:
                 script = style + script
             references[name] = (source.replace(b"</body>", script + b"</body>", 1)
                                 if b"</body>" in source else source + b"\n" + script)
+        for name in catalogue_pages:
+            source = references[name] if name in references else updates.get(name, base).read(name)
+            source = re.sub(
+                rb'<video\b(?=[^>]*\bhidden(?:\s|>))(?=[^>]*\bpreload="none")[^>]*>',
+                lambda match: match[0].replace(b' poster="', b' data-cover-poster="', 1),
+                source,
+            )
+            references[name] = source.replace(b"</body>", cover_posters_script + b"</body>", 1)
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

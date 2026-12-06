@@ -177,6 +177,7 @@ try:
             references[name] = transform(source)
         for name in ("biography-tools.js", "biography-tools.css", "shot-assets.js", "shot-assets.css", "site-audit.js", "site-audit.css"):
             references[name] = (root / name).read_bytes()
+        references["shot-titles/cards.js"] = (root / "shot-titles/cards.js").read_bytes()
         public_paths = set(base.namelist()) | updates.keys() | references.keys()
         references["site-audit-files.json"] = json.dumps(
             sorted(name for name in public_paths if re.search(r"\.(?:webp|png|avif|jpe?g|gif|mp4|webm|mov|m4v|m4a|mp3|wav|oga|ogg|aac|flac)$", name, re.I)),
@@ -202,6 +203,11 @@ try:
                       if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
         for name in set(CARD_PAGES) | work_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
+            source = re.sub(
+                rb'src="/shot-titles/cards\.js(?:\?v=[^"]*)?"',
+                b'src="/shot-titles/cards.js?v=reference-filenames"',
+                source,
+            )
             if name == "works/yamamoto/battle/index.html":
                 source = re.sub(
                     rb'(<button type="button" data-eight-copy="#prompt-([0-9]{2})")>',

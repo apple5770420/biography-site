@@ -140,5 +140,28 @@
   else if (main) main.prepend(panel);
   else if (shots[0].parentElement.matches('ol, ul')) shots[0].parentElement.before(panel);
   else shots[0].before(panel);
-  if (location.hash === '#shot-assets') panel.open = true;
+  function openFromAnchor() {
+    if (location.hash !== '#shot-assets') return;
+    panel.open = true;
+    panel.scrollIntoView({block: 'start', behavior: 'instant'});
+  }
+
+  window.addEventListener('hashchange', openFromAnchor);
+  if (location.hash === '#shot-assets') {
+    panel.open = true;
+    const navigation = new AbortController();
+    const {signal} = navigation;
+    const cancel = () => navigation.abort();
+    for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown', 'hashchange']) {
+      window.addEventListener(event, cancel, {passive: true, signal});
+    }
+    // The layout above the panel can still change after native fragment navigation.
+    const align = () => requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      cancel();
+      openFromAnchor();
+    });
+    if (document.readyState === 'complete') align();
+    else window.addEventListener('load', align, {once: true, signal});
+  }
 })();

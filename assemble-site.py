@@ -158,6 +158,9 @@ try:
             lambda match: match[1] + f' aria-label="下載第 {match[2].decode("ascii")} 鏡八宮格視覺試畫">'.encode(),
             references[inoue_page],
         )
+        references[inoue_page] = references[inoue_page].replace(
+            b'class="inoue-board-view"', b'class="inoue-board-view work-button"'
+        )
         oda_page = "works/oda-nobunaga/index.html"
         references[oda_page] = re.sub(
             rb'(<img src="assets/shot-[0-9]{2}-main\.webp")(?= alt=)',

@@ -195,9 +195,11 @@
       if (!visible) viewport.style.setProperty('--biography-tools-height', bar.offsetHeight + 'px');
     }
     function closeManual() {
+      // Use the reading area the viewer saw before the manual copy panel closes.
+      syncVisibleShot(bar.getBoundingClientRect().bottom);
       notice.textContent = '';
       showManual(false);
-      copy.focus({preventScroll: true});
+      (copy.disabled ? picker : copy).focus({preventScroll: true});
     }
     dismiss.addEventListener('click', closeManual);
     bar.addEventListener('keydown', event => {
@@ -270,25 +272,26 @@
         }
       }
     }
+    function syncVisibleShot(barBottom) {
+      const line = barBottom + Math.min(120, innerHeight * .18);
+      const index = shots.findLastIndex(shot => {
+        const rect = shot.getBoundingClientRect();
+        return rect.top <= line && rect.bottom > barBottom;
+      });
+      if (index < 0) {
+        if (shots[0].getBoundingClientRect().top > line) select(0);
+        return;
+      }
+      select(index);
+      remember(shots[index]);
+    }
     function syncScroll() {
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
         // Keep the original shot and its text selection until manual copying ends.
-        if (!manual.hidden) return;
-        const barBottom = bar.getBoundingClientRect().bottom;
-        const line = barBottom + Math.min(120, innerHeight * .18);
-        const index = shots.findLastIndex(shot => {
-          const rect = shot.getBoundingClientRect();
-          return rect.top <= line && rect.bottom > barBottom;
-        });
-        if (index < 0) {
-          if (shots[0].getBoundingClientRect().top > line) select(0);
-          return;
-        }
-        select(index);
-        remember(shots[index]);
+        if (manual.hidden) syncVisibleShot(bar.getBoundingClientRect().bottom);
       });
     }
 

@@ -132,10 +132,19 @@
       link.href = '#' + shot.id;
       link.addEventListener('click', event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         for (let parent = shot.parentElement; parent; parent = parent.parentElement) {
           if (parent.matches('details:not([open])')) parent.open = true;
         }
-      }, {capture: true});
+        if (location.hash !== link.hash) {
+          if (window.frameElement?.hasAttribute('data-site-work')) location.replace(link.hash);
+          else location.hash = link.hash;
+        }
+        shot.scrollIntoView({block: 'start', behavior: 'instant'});
+        const target = [...shot.querySelectorAll('h2,h3')].find(node => node.getClientRects().length) || shot;
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({preventScroll: true});
+      });
       const cells = make('dl');
       states.forEach(([state, text], index) => {
         const cell = make('div');

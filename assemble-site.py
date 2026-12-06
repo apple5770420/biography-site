@@ -212,7 +212,7 @@ try:
             if name in work_pages or name in CARD_PAGES:
                 if name in work_pages:
                     style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
-                script += b'<script defer src="/shot-assets.js?v=6" data-web-only></script>\n'
+                script += b'<script defer src="/shot-assets.js?v=7" data-web-only></script>\n'
             if name in CARD_PAGES:
                 script += b'<script defer src="/site-audit.js?v=5" data-web-only></script>\n'
             if b"</head>" in source:

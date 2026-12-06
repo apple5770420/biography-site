@@ -49,6 +49,13 @@
 
   function statesFor(shot, {base = document.baseURI, hasFile = () => true, titleSource} = {}) {
     const files = filesFor(shot, base, hasFile);
+    const source = titleSource && new URL(titleSource, base);
+    const sourceImage = source && [...shot.querySelectorAll('img[src]')].find(image =>
+      new URL(image.getAttribute('src'), base).href === source.href);
+    const canExportTitle = sourceImage && hasFile(source);
+    const canExportMain = canExportTitle && source.origin === new URL(base).origin &&
+      !sourceImage.hasAttribute('data-scene-reference') &&
+      !draft.test([sourceImage.alt, sourceImage.closest('figure')?.querySelector('figcaption')?.textContent].join(' '));
     const stills = files.filter(file => image.test(file.path) && !file.sceneReference);
     const hasSceneReference = files.some(file => file.sceneReference);
     const matches = (column, file) => column.file.test(file.name) ||
@@ -65,18 +72,14 @@
       .map(node => node.textContent.trim()).filter(text => text.length <= 100 && missing.test(text));
     const isPending = column => pending.some(text => column.description.test(text));
     const stillStates = [main, ...dedicated].map((items, index) => {
+      if (index === 0 && canExportMain) return ['listed', '可產生 JPG'];
       if (items.length) {
         return items.every(file => file.labels.some(label => draft.test(label)))
           ? ['draft', '草樣']
           : index === 0 && !items.some(file => file.labels.some(label => /含字卡/.test(label)))
             ? ['review', '主圖格式待核'] : ['listed', '已有素材'];
       }
-      if (index === 2 && titleSource) {
-        const source = new URL(titleSource, base);
-        const hasSourceImage = [...shot.querySelectorAll('img[src]')].some(image =>
-          new URL(image.getAttribute('src'), base).href === source.href);
-        if (hasSourceImage && hasFile(source)) return ['listed', '可產生 PNG'];
-      }
+      if (index === 2 && canExportTitle) return ['listed', '可產生 PNG'];
       if (index === 0 && hasSceneReference) return ['missing', '僅有場景參考'];
       return isPending(columns[index]) ? ['missing', '待製'] : ['missing', '未列素材'];
     });
@@ -111,7 +114,7 @@
   const status = make('output');
   status.setAttribute('role', 'status');
   controls.append(label, type, status);
-  const hint = make('p', '「可產生 PNG」表示可在該鏡下載即時產生的透明字卡。待製、未列素材與僅有場景參考都算缺件，草樣與待驗項目另列。', 'shot-assets-hint');
+  const hint = make('p', '可在各鏡下載即時產生的含字卡 JPG 或透明字卡 PNG。待製、未列素材與僅有場景參考都算缺件，草樣與待驗項目另列。', 'shot-assets-hint');
   const list = make('ol', '', 'shot-assets-list');
   panel.append(title, controls, hint, list);
   let titleSources = {};

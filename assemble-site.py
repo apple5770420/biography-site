@@ -141,6 +141,11 @@ try:
         references[inoue_page] = references[inoue_page].replace(
             mobile_figure, b".layout figure{width:min(100%,360px);margin-inline:auto}", 1
         )
+        references[inoue_page] = re.sub(
+            rb'(<a href="/works/eight-reference/i-([0-9]{2})\.webp" download)>(?=<img\b)',
+            lambda match: match[1] + f' aria-label="下載第 {match[2].decode("ascii")} 鏡八宮格視覺試畫">'.encode(),
+            references[inoue_page],
+        )
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"

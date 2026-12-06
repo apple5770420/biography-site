@@ -257,7 +257,18 @@
       if (index < 0) return;
       select(index);
       remember(shots[index]);
-      if (revealBoard && boards[index] === element) jump(element);
+      if (revealBoard && boards[index] === element) {
+        jump(element);
+        if (window.frameElement?.hasAttribute('data-site-work')) {
+          // The embedded work can shift after its board and title panels are laid out.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (findAnchor() === element &&
+                element.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
+              jump(element);
+            }
+          }));
+        }
+      }
     }
     function syncScroll() {
       if (queued) return;

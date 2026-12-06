@@ -116,13 +116,23 @@
     const retry = panel.querySelector('button');
     const status = panel.querySelector('output');
     const list = panel.querySelector('.site-audit-results');
+    let summary = '';
     const applyFilter = () => {
-      for (const item of list.children) item.hidden = filter.value !== 'all' && !item.dataset.kind.split(' ').includes(filter.value);
+      const kind = filter.value;
+      let shown = 0;
+      for (const item of list.children) {
+        item.hidden = kind !== 'all' && !item.dataset.kind.split(' ').includes(kind);
+        if (!item.hidden) shown++;
+      }
+      if (!summary) return;
+      const result = shown ? `此篩選顯示 ${shown} 部作品` : '此篩選沒有符合的作品';
+      status.textContent = kind === 'all' ? summary : `${summary} · ${result}`;
     };
 
     async function run() {
       if (retry.disabled) return;
       retry.disabled = true;
+      summary = '';
       list.replaceChildren();
       status.textContent = '正在讀取發布清單…';
       const index = await get('/site-audit-files.json').then(r => r.json()).then(files => new Set(files)).catch(() => null);
@@ -143,10 +153,10 @@
       const cards = works.map((work, index) => auditCard(work, results[index]));
       const counts = kind => cards.filter(item => item.dataset.kind.split(' ').includes(kind)).length;
       list.replaceChildren(...cards);
-      applyFilter();
-      status.textContent = `${works.length} 部作品 · ${counts('missing')} 部有圖資缺件 · ${counts('layout')} 部有頁面差異` +
+      summary = `${works.length} 部作品 · ${counts('missing')} 部有圖資缺件 · ${counts('layout')} 部有頁面差異` +
         (counts('failed') ? ` · ${counts('failed')} 部未能檢查` : '') +
         (index ? '' : ' · 發布清單無法讀取，站內檔案未核對');
+      applyFilter();
       retry.disabled = false;
     }
 

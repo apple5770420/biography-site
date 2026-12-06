@@ -137,6 +137,7 @@
       status.textContent = '正在讀取發布清單…';
       const index = await get('/site-audit-files.json').then(r => r.json()).then(files => new Set(files)).catch(() => null);
       let checked = 0;
+      const progressStep = Math.ceil(works.length / 4);
       const results = [];
       async function scan(offset) {
         for (let i = offset; i < works.length; i += 4) {
@@ -146,7 +147,9 @@
             results[i] = inspect(doc, response.url, index);
           } catch { results[i] = null; }
           checked++;
-          status.textContent = `已檢查 ${checked}／${works.length} 部作品`;
+          if (checked < works.length && checked % progressStep === 0) {
+            status.textContent = `已檢查 ${checked}／${works.length} 部作品`;
+          }
         }
       }
       await Promise.all([0, 1, 2, 3].map(scan));

@@ -158,6 +158,12 @@ try:
             lambda match: match[1] + f' aria-label="下載第 {match[2].decode("ascii")} 鏡八宮格視覺試畫">'.encode(),
             references[inoue_page],
         )
+        oda_page = "works/oda-nobunaga/index.html"
+        references[oda_page] = re.sub(
+            rb'(<img src="assets/shot-[0-9]{2}-main\.webp")(?= alt=)',
+            rb'\1 width="1080" height="1920"',
+            updates.get(oda_page, base).read(oda_page),
+        )
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"

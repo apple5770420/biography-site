@@ -81,6 +81,16 @@
 }
 .biography-shot-tools textarea { flex-basis: 100%; box-sizing: border-box; height: 7rem; }
 
+@media (any-pointer: coarse) {
+  .work-opening .biography-cover-original {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: .4rem;
+  }
+}
+
 /* Give the fallback title the same overlay layout as its rendered canvas. */
 @media (min-width: 701px) {
   html:has([data-work-layout="inoue"]) .story-shot-card:has(> .shot-title-preview) {

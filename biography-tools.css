@@ -92,6 +92,12 @@
 }
 
 @media (any-pointer: coarse) {
+  .biography-has-shot-tools :is(.work-shot details, details.shot-assets) > summary {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: .65rem;
+  }
+
   .work-opening .biography-cover-original {
     display: inline-flex;
     align-items: center;

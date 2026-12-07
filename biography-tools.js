@@ -299,6 +299,11 @@
     previous.addEventListener('click', () => openShot(selected - 1));
     next.addEventListener('click', () => openShot(selected + 1));
     board.addEventListener('click', () => {
+      // A late clipboard result should not cover the board the viewer opened.
+      request++;
+      notice.textContent = '';
+      showManual(false);
+      updateScrollPadding();
       const target = boards[selected];
       jump(target, target.id);
       const summary = target.matches('details') && target.querySelector(':scope > summary');

@@ -79,7 +79,17 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.biography-shot-tools textarea { flex-basis: 100%; box-sizing: border-box; height: 7rem; }
+.biography-shot-tools:has(textarea:not([hidden])) {
+  box-sizing: border-box;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+.biography-shot-tools textarea {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  height: 7rem;
+  height: clamp(2.75rem, 25dvh, 7rem);
+}
 
 @media (any-pointer: coarse) {
   .work-opening .biography-cover-original {

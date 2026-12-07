@@ -124,6 +124,7 @@
   type.hidden = true;
   const status = make('output');
   status.setAttribute('role', 'status');
+  status.setAttribute('aria-atomic', 'true');
   const retry = make('button', '重新檢查');
   retry.type = 'button';
   retry.hidden = true;
@@ -165,16 +166,23 @@
         cell.append(make('dt', columns[index].label), make('dd', text));
         cells.append(cell);
       });
-      const gaps = states.some(([state], index) => state === 'missing' &&
-        (!toggle.checked || type.value === 'all' || (type.value === 'stills' && index < 4) ||
-          type.value === String(index)));
-      row.hidden = toggle.checked && !gaps;
+      const hasGap = states.some(([state]) => state === 'missing');
+      const matchesFilter = states.some(([state], index) => state === 'missing' &&
+        (type.value === 'all' || (type.value === 'stills' && index < 4) || type.value === String(index)));
+      row.hidden = toggle.checked && !matchesFilter;
       row.append(link, cells);
-      return {row, gaps};
+      return {row, hasGap, matchesFilter};
     });
     list.replaceChildren(...rows.map(({row}) => row));
-    const gaps = rows.filter(row => row.gaps).length;
-    status.textContent = `共 ${shots.length} 鏡，${gaps} 鏡有缺件${toggle.checked && !gaps ? '，目前沒有缺件。' : '。'}`;
+    const totalWithGaps = rows.filter(row => row.hasGap).length;
+    if (toggle.checked) {
+      const matchingCount = rows.filter(row => row.matchesFilter).length;
+      const scope = type.selectedOptions[0].textContent;
+      const result = matchingCount ? `${matchingCount} 鏡有缺件` : '無缺件（0 鏡）';
+      status.textContent = `篩選「${scope}」${result}。全作品 ${totalWithGaps}／${shots.length} 鏡有缺件。`;
+    } else {
+      status.textContent = `共 ${shots.length} 鏡，${totalWithGaps} 鏡有缺件。`;
+    }
   }
 
   toggle.addEventListener('change', render);

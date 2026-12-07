@@ -14,14 +14,23 @@
     return image.decode().then(() => image);
   }
 
-  function loadRenderer() {
-    renderer ??= Promise.all([
+  async function fetchRenderer() {
+    const [frame, ...fonts] = await Promise.all([
       loadImage(directory + 'frame-edge.webp'),
-      ...[['ShotName', 'names'], ['ShotDate', 'dates'], ['ShotEvent', 'events']].map(async ([family, file]) => {
-        const face = await new FontFace(family, `url(${directory}${file}.woff2)`).load();
-        document.fonts.add(face);
-      })
-    ]).catch(error => {
+      ...[['ShotName', 'names'], ['ShotDate', 'dates'], ['ShotEvent', 'events']].map(([family, file]) =>
+        new FontFace(family, `url(${directory}${file}.woff2)`).load()
+      )
+    ]);
+    fonts.forEach(face => document.fonts.add(face));
+    return frame;
+  }
+
+  function loadRenderer() {
+    renderer ??= fetchRenderer().catch(async () => {
+      // Visible previews may stay in view, so make one shared retry without waiting for a scroll.
+      await new Promise(resolve => setTimeout(resolve, 400));
+      return fetchRenderer();
+    }).catch(error => {
       renderer = undefined;
       throw error;
     });
@@ -58,7 +67,7 @@
   }
 
   async function paintTitle(canvas, name, date, event) {
-    const [frame] = await loadRenderer();
+    const frame = await loadRenderer();
     const context = canvas.getContext('2d');
     context.drawImage(frame, 0, 0);
     const gold = context.createLinearGradient(360, 53, 703, 218);

@@ -214,11 +214,19 @@
     return isSceneReference;
   }
 
+  async function loadScenes() {
+    const fetchScenes = () => fetch(directory + 'scenes.json', {signal: AbortSignal.timeout(8000)});
+    let response = await fetchScenes().catch(() => null);
+    if (!response || response.status >= 500) {
+      await new Promise(resolve => setTimeout(resolve, 400));
+      response = await fetchScenes();
+    }
+    return response.ok ? response.json() : null;
+  }
+
   async function initialize() {
-    const response = await fetch(directory + 'scenes.json');
-    if (!response.ok) return;
     const route = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-    const scene = (await response.json())[route];
+    const scene = (await loadScenes())?.[route];
     if (!scene) return;
     const [name, shots] = scene;
     const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {

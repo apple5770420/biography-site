@@ -100,6 +100,15 @@
     padding-block: .65rem;
   }
 
+  /* Give each cited source a separate touch target within the shot notes. */
+  .work-shot :is(dd, p.small) > a[href^="https://"]:not([download]) {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+  }
+
   .work-opening .biography-cover-original {
     display: inline-flex;
     align-items: center;

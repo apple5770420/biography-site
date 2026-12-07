@@ -30,6 +30,18 @@ new MutationObserver(records => {
 """
 
 
+def respect_portrait_data_saver(source):
+    """Keep speculative audio downloads off when the browser requests less data."""
+    start = b"  if ('IntersectionObserver' in window) {\n    const nearbyPortraits"
+    end = b"\n  document.addEventListener('click', event => {\n    const cover = event.target.closest?.('[data-portrait-open]');"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Unexpected portrait audio preload handlers")
+    before, preloads = source.split(start, 1)
+    preloads, after = preloads.split(end, 1)
+    indented = b"\n".join(b"  " + line if line else line for line in (start + preloads).rstrip().split(b"\n"))
+    return before + b"  if (navigator.connection?.saveData !== true) {\n" + indented + b"\n  }\n" + end + after
+
+
 def localize_storyboard_references(base, updates):
     """Package the exact reference images linked by the published work pages."""
     manifest = json.loads((root / "storyboard-references.json").read_text())
@@ -148,6 +160,7 @@ try:
             raise ValueError("Unexpected cover player update paths")
         for name in cover_paths:
             references[name] = cover_pages.read(name)
+        references["site-music.js"] = respect_portrait_data_saver(references["site-music.js"])
         inoue_page = "works/inoue/index.html"
         mobile_figure = b".layout figure{width:min(100%,260px)}"
         references[inoue_page] = references[inoue_page].replace(
@@ -259,6 +272,19 @@ try:
                 source,
             )
             references[name] = source.replace(b"</body>", cover_posters_script + b"</body>", 1)
+        for name in set(base.namelist()) | updates.keys() | references.keys():
+            if not name.endswith(".html"):
+                continue
+            source = references[name] if name in references else updates.get(name, base).read(name)
+            if b"data-portrait-open" not in source:
+                continue
+            revised = re.sub(
+                rb'(src="/site-music\.js\?v=[^"]+)"',
+                rb'\1-save-data"',
+                source,
+            )
+            if revised != source:
+                references[name] = revised
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

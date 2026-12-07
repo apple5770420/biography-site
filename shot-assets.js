@@ -18,10 +18,15 @@
     let titleManifest;
     return async function titleSourcesFor(doc, base) {
       if (!doc.querySelector('script[src^="/shot-titles/cards.js"]')) return {};
-      titleManifest ??= fetch('/shot-titles/scenes.json', {signal: AbortSignal.timeout(8000), cache: 'no-cache'})
-        .then(response => response.ok ? response.json() : null)
-        .catch(() => null);
-      const manifest = await titleManifest;
+      let manifest;
+      if (doc === document && window.biographyReadShotScenes) {
+        manifest = await window.biographyReadShotScenes().catch(() => null);
+      } else {
+        titleManifest ??= fetch('/shot-titles/scenes.json', {signal: AbortSignal.timeout(8000), cache: 'no-cache'})
+          .then(response => response.ok ? response.json() : null)
+          .catch(() => null);
+        manifest = await titleManifest;
+      }
       if (!manifest) return null;
       const route = new URL(base).pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
       return manifest[route]?.[1] || {};

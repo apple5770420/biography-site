@@ -5,6 +5,7 @@
   const titleTop = 1424;
   const oldLabel = '.story-shot-title, .yam-shot-label';
   let renderer;
+  let scenes;
 
   function loadImage(url) {
     const image = new Image();
@@ -224,9 +225,22 @@
     return response.ok ? response.json() : null;
   }
 
+  function readScenes() {
+    scenes ??= loadScenes().then(manifest => {
+      if (!manifest) scenes = undefined;
+      return manifest;
+    }).catch(error => {
+      scenes = undefined;
+      throw error;
+    });
+    return scenes;
+  }
+
+  window.biographyReadShotScenes = readScenes;
+
   async function initialize() {
     const route = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-    const scene = (await loadScenes())?.[route];
+    const scene = (await readScenes())?.[route];
     if (!scene) return;
     const [name, shots] = scene;
     const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {

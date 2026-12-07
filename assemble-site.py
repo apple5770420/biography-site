@@ -218,7 +218,7 @@ try:
             source = references[name] if name in references else updates.get(name, base).read(name)
             source = re.sub(
                 rb'src="/shot-titles/cards\.js(?:\?v=[^"]*)?"',
-                b'src="/shot-titles/cards.js?v=manifest-retry"',
+                b'src="/shot-titles/cards.js?v=shared-manifest"',
                 source,
             )
             if name == "works/chiang-kai-shek/index.html":
@@ -255,7 +255,7 @@ try:
             if name in work_pages or name in CARD_PAGES:
                 if name in work_pages:
                     style += b'<link rel="stylesheet" href="/shot-assets.css?v=2" data-web-only>\n'
-                script += b'<script defer src="/shot-assets.js?v=11" data-web-only></script>\n'
+                script += b'<script defer src="/shot-assets.js?v=12" data-web-only></script>\n'
             if name in CARD_PAGES:
                 script += b'<script defer src="/site-audit.js?v=6" data-web-only></script>\n'
             if b"</head>" in source:

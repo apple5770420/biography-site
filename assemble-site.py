@@ -218,7 +218,7 @@ try:
             source = references[name] if name in references else updates.get(name, base).read(name)
             source = re.sub(
                 rb'src="/shot-titles/cards\.js(?:\?v=[^"]*)?"',
-                b'src="/shot-titles/cards.js?v=shared-manifest"',
+                b'src="/shot-titles/cards.js?v=download-feedback"',
                 source,
             )
             if name == "works/chiang-kai-shek/index.html":

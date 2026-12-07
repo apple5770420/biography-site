@@ -83,7 +83,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  function action(group, feedback, title, run) {
+  function action(group, report, title, run) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'shot-material';
@@ -91,12 +91,12 @@
     button.addEventListener('click', async () => {
       if (button.getAttribute('aria-disabled') === 'true') return;
       button.setAttribute('aria-disabled', 'true');
-      feedback.textContent = '正在準備下載…';
+      report(title, '正在準備下載…');
       try {
         await run();
-        feedback.textContent = '已送出下載。';
+        report(title, '已送出下載。');
       } catch {
-        feedback.textContent = '下載失敗，請再試一次。';
+        report(title, '下載失敗，請再試一次。');
       } finally {
         button.removeAttribute('aria-disabled');
       }
@@ -152,6 +152,11 @@
     feedback.className = 'shot-material-feedback';
     feedback.setAttribute('role', 'status');
     feedback.setAttribute('aria-atomic', 'true');
+    const downloadStates = new Map();
+    const report = (title, state) => {
+      downloadStates.set(title, `${title} ${state}`);
+      feedback.textContent = [...downloadStates.values()].join(' ');
+    };
     const isSceneReference = image.hasAttribute('data-scene-reference');
     const imageLabel = isSceneReference ? '場景參考原圖' : '動畫底圖';
     const compositeLabel = isSceneReference ? '含字卡場景參考' : '含字卡主分鏡';
@@ -167,18 +172,18 @@
       link.download = `${exportedName}-${originalSuffix}.${extension}`;
       download.append(link);
     } else {
-      action(download, feedback, imageLabel, async () => {
+      action(download, report, imageLabel, async () => {
         const response = await fetch(source);
         if (!response.ok) throw new Error('Original image unavailable');
         save(await response.blob(), `${exportedName}-${originalSuffix}.${extension}`);
       });
     }
-    action(download, feedback, '固定字卡 PNG', async () => {
+    action(download, report, '固定字卡 PNG', async () => {
       const layer = canvasOf(height);
       layer.getContext('2d').drawImage(await render(), 0, titleTop);
       save(await toBlob(layer, 'image/png'), `${exportedName}-title.png`);
     });
-    action(download, feedback, compositeLabel, async () => {
+    action(download, report, compositeLabel, async () => {
       const [picture, title] = await Promise.all([loadImage(source), render()]);
       const result = canvasOf(height);
       const context = result.getContext('2d');

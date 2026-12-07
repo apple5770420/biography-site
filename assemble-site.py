@@ -208,6 +208,21 @@ try:
                 b'src="/shot-titles/cards.js?v=reference-filenames"',
                 source,
             )
+            if name == "works/chiang-kai-shek/index.html":
+                preview_changes = (
+                    (b"  for (const board of document.querySelectorAll('.beat-board')) {",
+                     b"  let stopCurrentPreview;\n  for (const board of document.querySelectorAll('.beat-board')) {"),
+                    (b"      timer = null;\n      for (const cell of cells)",
+                     b"      timer = null;\n      if (stopCurrentPreview === stop) stopCurrentPreview = undefined;\n      for (const cell of cells)"),
+                    ("      if (timer) return stop('已停止');\n      const start = performance.now();".encode(),
+                     "      if (timer) return stop('已停止');\n      stopCurrentPreview?.('已停止');\n      const start = performance.now();".encode()),
+                    (b"      timer = setInterval(tick,80);\n      tick();",
+                     b"      timer = setInterval(tick,80);\n      stopCurrentPreview = stop;\n      tick();"),
+                )
+                for original, updated in preview_changes:
+                    if source.count(original) != 1:
+                        raise ValueError("Unexpected Chiang storyboard preview script")
+                    source = source.replace(original, updated, 1)
             if name == "works/yamamoto/battle/index.html":
                 source = re.sub(
                     rb'(<button type="button" data-eight-copy="#prompt-([0-9]{2})")>',

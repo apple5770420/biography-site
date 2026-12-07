@@ -232,7 +232,16 @@
 
   function readScenes() {
     scenes ??= loadScenes().then(manifest => {
-      if (!manifest) scenes = undefined;
+      if (!manifest) {
+        scenes = undefined;
+        return null;
+      }
+      // A successful retry must restore the same previews and downloads as the initial load.
+      try {
+        mountScenes(manifest);
+      } catch (error) {
+        console.error('Shot title cards unavailable', error);
+      }
       return manifest;
     }).catch(error => {
       scenes = undefined;
@@ -243,9 +252,9 @@
 
   window.biographyReadShotScenes = readScenes;
 
-  async function initialize() {
+  function mountScenes(manifest) {
     const route = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-    const scene = (await readScenes())?.[route];
+    const scene = manifest[route];
     if (!scene) return;
     const [name, shots] = scene;
     const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
@@ -280,5 +289,5 @@
     }
   }
 
-  initialize().catch(error => console.error('Shot title cards unavailable', error));
+  readScenes().catch(error => console.error('Shot title cards unavailable', error));
 })();

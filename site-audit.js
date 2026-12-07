@@ -13,9 +13,10 @@
     return response;
   };
 
-  async function inspect(doc, base, index) {
-    const {findShots, statesFor, titleSourcesFor, labels} = window.biographyShotAssets;
+  async function inspect(doc, base, index, titleSourcesFor) {
+    const {findShots, statesFor, labels} = window.biographyShotAssets;
     const titleSources = await titleSourcesFor(doc, base);
+    if (!titleSources) return {titleManifestUnavailable: true};
     const shots = findShots(doc);
     const differences = [];
     const broken = new Set();
@@ -78,9 +79,12 @@
   function auditCard(work, result) {
     const item = make('article');
     item.append(make('h3', work.name));
-    if (!result) {
+    if (!result || result.titleManifestUnavailable) {
       item.dataset.kind = 'failed';
-      item.append(make('p', '作品頁無法完成檢查。'), jumpLink(work.url, '開啟作品頁'));
+      const message = result?.titleManifestUnavailable
+        ? '字卡清單無法讀取，請重新檢查。'
+        : '作品頁無法完成檢查。';
+      item.append(make('p', message), jumpLink(work.url, '開啟作品頁'));
       return item;
     }
     const {differences, gaps, reviews, broken, audioMissing, total} = result;
@@ -137,6 +141,7 @@
       list.replaceChildren();
       status.textContent = '正在讀取發布清單…';
       const index = await get('/site-audit-files.json').then(r => r.json()).then(files => new Set(files)).catch(() => null);
+      const titleSourcesFor = window.biographyShotAssets.createTitleSourcesReader();
       let checked = 0;
       const progressStep = Math.ceil(works.length / 4);
       const results = [];
@@ -145,7 +150,7 @@
           try {
             const response = await get(works[i].url);
             const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-            results[i] = await inspect(doc, response.url, index);
+            results[i] = await inspect(doc, response.url, index, titleSourcesFor);
           } catch { results[i] = null; }
           checked++;
           if (checked < works.length && checked % progressStep === 0) {

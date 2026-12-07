@@ -14,15 +14,18 @@
   const audio = /\.(?:m4a|mp3|wav|oga|ogg|aac|flac)$/i;
   const draft = /草樣|暫用|占位|佔位|示意圖/;
   const missing = /(?:待製|待補|缺件)/;
-  let titleManifest;
-
-  async function titleSourcesFor(doc, base) {
-    if (!doc.querySelector('script[src^="/shot-titles/cards.js"]')) return {};
-    titleManifest ??= fetch('/shot-titles/scenes.json', {signal: AbortSignal.timeout(8000)})
-      .then(response => response.ok ? response.json() : {})
-      .catch(() => ({}));
-    const route = new URL(base).pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
-    return (await titleManifest)[route]?.[1] || {};
+  function createTitleSourcesReader() {
+    let titleManifest;
+    return async function titleSourcesFor(doc, base) {
+      if (!doc.querySelector('script[src^="/shot-titles/cards.js"]')) return {};
+      titleManifest ??= fetch('/shot-titles/scenes.json', {signal: AbortSignal.timeout(8000), cache: 'no-cache'})
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null);
+      const manifest = await titleManifest;
+      if (!manifest) return null;
+      const route = new URL(base).pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+      return manifest[route]?.[1] || {};
+    };
   }
 
   function filesFor(shot, base, hasFile) {
@@ -90,10 +93,11 @@
       : ['missing', isPending(columns[4]) ? '待製' : '未列素材']];
   }
 
-  window.biographyShotAssets = {findShots, statesFor, titleSourcesFor, labels: columns.map(column => column.label)};
+  window.biographyShotAssets = {findShots, statesFor, createTitleSourcesReader, labels: columns.map(column => column.label)};
   const shots = findShots(document);
   if (!shots.length) return;
 
+  const titleSourcesFor = createTitleSourcesReader();
   const make = (tag, text, className) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -169,7 +173,7 @@
   panel.addEventListener('toggle', async () => {
     if (!panel.open) return;
     status.textContent = '正在核對素材…';
-    titleSources = await titleSourcesFor(document, document.baseURI);
+    titleSources = (await titleSourcesFor(document, document.baseURI)) ?? {};
     if (panel.open) render();
   });
   // Put the overview next to the work navigation, regardless of the legacy page template.

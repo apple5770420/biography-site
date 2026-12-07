@@ -214,6 +214,11 @@ try:
 """.encode("utf-8")
         work_pages = {name for name in public_paths
                       if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
+        board_original_pages = {
+            "works/macarthur/index.html",
+            "works/lee-teng-hui/index.html",
+            "works/yamamoto/battle/index.html",
+        }
         for name in set(CARD_PAGES) | work_pages:
             source = references[name] if name in references else updates.get(name, base).read(name)
             source = re.sub(
@@ -240,6 +245,16 @@ try:
                 source = re.sub(
                     rb'(<button type="button" data-eight-copy="#prompt-([0-9]{2})")>',
                     lambda match: match[1] + f' aria-label="複製全文（第 {match[2].decode("ascii")} 鏡 Seedance 指令）">'.encode(),
+                    source,
+                )
+            if name in board_original_pages:
+                # Thumbnails keep their destination and show the same warning in text and in the link name.
+                source = re.sub(
+                    rb'(<a [^>]*target="_blank"[^>]*aria-label=")(' +
+                    r'放大第 [0-9]{2} 鏡八宮格'.encode() +
+                    rb')(">)(<img [^>]*>)(</a>)',
+                    rb'\1\2' + '（另開分頁）'.encode() + rb'\3\4<small>\2' +
+                    '（另開分頁）'.encode() + rb'</small>\5',
                     source,
                 )
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=8" data-web-only>\n'

@@ -55,7 +55,13 @@
   font: 600 .84rem/1.25 system-ui, sans-serif;
 }
 
-.biography-shot-tools select { flex: 1 1 4rem; min-width: min(7em, 100%); max-width: 15rem; }
+.biography-shot-tools select {
+  flex: 1 1 4rem;
+  min-width: min(7em, 100%);
+  max-width: 15rem;
+  /* Use the browser's sans-serif fallback for CJK text in the native picker. */
+  font-family: sans-serif;
+}
 .biography-shot-tools button:first-child,
 .biography-shot-tools button:nth-child(3) { width: 44px; padding-inline: 0; font-size: 1.25rem; }
 @media (max-width: 360px) {

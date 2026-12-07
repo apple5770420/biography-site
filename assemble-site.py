@@ -241,8 +241,8 @@ try:
                 source = source.replace(b'href="#all-people">', 'href="#site-audit">全站檢查</a><a href="#all-people">'.encode("utf-8"), 1)
             if name in work_pages or name in CARD_PAGES:
                 if name in work_pages:
-                    style += b'<link rel="stylesheet" href="/shot-assets.css?v=1" data-web-only>\n'
-                script += b'<script defer src="/shot-assets.js?v=10" data-web-only></script>\n'
+                    style += b'<link rel="stylesheet" href="/shot-assets.css?v=2" data-web-only>\n'
+                script += b'<script defer src="/shot-assets.js?v=11" data-web-only></script>\n'
             if name in CARD_PAGES:
                 script += b'<script defer src="/site-audit.js?v=6" data-web-only></script>\n'
             if b"</head>" in source:

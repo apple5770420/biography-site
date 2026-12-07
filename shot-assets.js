@@ -97,7 +97,6 @@
   const shots = findShots(document);
   if (!shots.length) return;
 
-  const titleSourcesFor = createTitleSourcesReader();
   const make = (tag, text, className) => {
     const node = document.createElement(tag);
     if (text) node.textContent = text;
@@ -110,6 +109,7 @@
   const controls = make('div', '', 'shot-assets-controls');
   const toggle = make('input');
   toggle.type = 'checkbox';
+  toggle.disabled = true;
   const label = make('label');
   label.append(toggle, ' 只看缺件');
   const type = make('select');
@@ -119,11 +119,15 @@
   type.hidden = true;
   const status = make('output');
   status.setAttribute('role', 'status');
-  controls.append(label, type, status);
+  const retry = make('button', '重新檢查');
+  retry.type = 'button';
+  retry.hidden = true;
+  controls.append(label, type, status, retry);
   const hint = make('p', '可在各鏡下載即時產生的含字卡 JPG 或透明字卡 PNG。待製、未列素材與僅有場景參考都算缺件，草樣與待驗項目另列。', 'shot-assets-hint');
   const list = make('ol', '', 'shot-assets-list');
   panel.append(title, controls, hint, list);
-  let titleSources = {};
+  let titleSources;
+  let loading = false;
 
   function render() {
     type.hidden = !toggle.checked;
@@ -170,11 +174,28 @@
 
   toggle.addEventListener('change', render);
   type.addEventListener('change', render);
-  panel.addEventListener('toggle', async () => {
-    if (!panel.open) return;
+  async function checkMaterials() {
+    if (titleSources || loading) return;
+    loading = true;
+    retry.setAttribute('aria-disabled', 'true');
     status.textContent = '正在核對素材…';
-    titleSources = (await titleSourcesFor(document, document.baseURI)) ?? {};
-    if (panel.open) render();
+    const readTitleSources = createTitleSourcesReader();
+    titleSources = await readTitleSources(document, document.baseURI);
+    loading = false;
+    retry.removeAttribute('aria-disabled');
+    if (!titleSources) {
+      status.textContent = '無法讀取字卡清單，請重新檢查。';
+      retry.hidden = false;
+      return;
+    }
+    if (document.activeElement === retry) title.focus();
+    retry.hidden = true;
+    toggle.disabled = false;
+    render();
+  }
+  retry.addEventListener('click', checkMaterials);
+  panel.addEventListener('toggle', () => {
+    if (panel.open) checkMaterials();
   });
   // Put the overview next to the work navigation, regardless of the legacy page template.
   const masthead = document.querySelector('.work-masthead');

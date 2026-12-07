@@ -12,8 +12,8 @@
 .shot-assets summary { cursor: pointer; padding: .55rem .15rem; font-weight: 700; }
 .shot-assets-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1rem; }
 .shot-assets-controls label { display: inline-flex; align-items: center; min-height: 44px; gap: .25rem; cursor: pointer; }
-.shot-assets-controls select { min-height: 44px; max-width: 100%; background: #f8ecd5; color: #172631; font: inherit; }
-.shot-assets-controls select[hidden] { display: none; }
+.shot-assets-controls :is(select, button) { min-height: 44px; max-width: 100%; background: #f8ecd5; color: #172631; font: inherit; }
+.shot-assets-controls :is(select, button)[hidden] { display: none; }
 .shot-assets-controls input { width: 1.1rem; height: 1.1rem; }
 .shot-assets-hint { color: #e1d3b4; margin: .25rem 0 .6rem; font-size: .86rem; }
 .shot-assets .shot-assets-list { padding: 0; margin: 0; list-style: none; }

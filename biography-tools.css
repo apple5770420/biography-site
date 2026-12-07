@@ -33,6 +33,8 @@
 .biography-search [hidden],
 .biography-shot-tools [hidden] { display: none !important; }
 
+/* Keep keyboard focus visible immediately when tabbing between distant controls. */
+.biography-has-shot-tools:has(:focus-visible) { scroll-behavior: auto; }
 .biography-has-shot-tools { scroll-padding-top: calc(var(--biography-tools-height, 4rem) + .5rem); }
 
 .biography-shot-clearance { height: var(--biography-tools-height, 4rem); }

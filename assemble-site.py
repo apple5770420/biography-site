@@ -396,6 +396,12 @@ updateMaterialStatus();
         )
         if count != 2 * len(yelu_camera):
             raise ValueError("Expected one original-size link per Yelu main image and storyboard")
+        # Register the published prompts with the shared per-shot copy toolbar.
+        markup, prompt_count = re.subn(
+            r'(<textarea class="prompt")(?= readonly\b)', r'\1 data-seed', markup,
+        )
+        if prompt_count != len(yelu_camera):
+            raise ValueError("Expected one Seedance prompt per Yelu shot")
         references[yelu_page] = markup.encode("utf-8")
 
         yelu_image = (

@@ -259,6 +259,8 @@ try:
             references[name] = before_copy + yelu_copy_supported + yelu_copy_end + after_copy
 
         yelu_filter_label = b'</label><ul id="material-links">'
+        yelu_filter_caption = '只看缺件或待修'.encode("utf-8")
+        yelu_visual_caption = '只看缺少圖件的分鏡'.encode("utf-8")
         yelu_filter_status = (
             b'</label><p id="material-filter-status" role="status" aria-atomic="true"></p>'
             b'<ul id="material-links">'
@@ -269,9 +271,14 @@ const materialStatus = document.querySelector("#material-filter-status");
 function updateMaterialStatus() {
   const total = materialLinks.querySelectorAll(":scope > li").length;
   const complete = materialLinks.querySelectorAll(':scope > li[data-visuals-present="yes"]').length;
-  materialStatus.textContent = missingOnly.checked
-    ? `顯示 ${total - complete}／${total} 鏡（缺件或待修）。`
-    : `顯示全部 ${total} 鏡。`;
+  const missing = total - complete;
+  if (!missingOnly.checked) {
+    materialStatus.textContent = `顯示全部 ${total} 鏡。`;
+  } else if (missing) {
+    materialStatus.textContent = `顯示 ${missing}／${total} 鏡（缺少圖件）。`;
+  } else {
+    materialStatus.textContent = `${total} 鏡圖件皆已齊備。取消勾選可查看全部分鏡。`;
+  }
 }
 missingOnly.addEventListener("change", updateMaterialStatus);
 updateMaterialStatus();
@@ -279,8 +286,10 @@ updateMaterialStatus();
         yelu_script_start = b'<script>const prompts='
         for name in (yelu_prefix + "index.html", yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
             page = references[name]
-            if page.count(yelu_filter_label) != 1 or page.count(yelu_script_start) != 1:
+            if any(page.count(needle) != 1 for needle in
+                   (yelu_filter_label, yelu_filter_caption, yelu_script_start)):
                 raise ValueError(f"Unexpected Yelu materials markup: {name}")
+            page = page.replace(yelu_filter_caption, yelu_visual_caption, 1)
             references[name] = page.replace(yelu_filter_label, yelu_filter_status, 1).replace(
                 yelu_script_start, b'<script>' + yelu_filter_script + b'const prompts=', 1,
             )

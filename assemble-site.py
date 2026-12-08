@@ -261,12 +261,24 @@ try:
             ("people/index.html", "article", yelu_card),
             ("works/openings/index.html", "figure", yelu_figure),
         ):
-            anchor = rb'<' + tag.encode() + rb'\b[^>]*\bid="chinggis-khan"[^>]*>'
+            if name == "index.html":
+                anchor = rb'<article class="issue" id="yonai-mitsumasa"[^>]*>'
+            else:
+                anchor = rb'<' + tag.encode() + rb'\b[^>]*\bid="chinggis-khan"[^>]*>'
             references[name], count = re.subn(
                 anchor, lambda match: card.encode("utf-8") + b"\n" + match[0], references[name]
             )
             if count != 1:
-                raise ValueError(f"Expected one Chinggis Khan catalogue anchor: {name}")
+                raise ValueError(f"Expected one Yelu catalogue insertion point: {name}")
+        home_people_link = b'<a class="cover-link" href="/people/">'
+        home_yelu_link = (
+            f'<a class="cover-link" href="{yelu_url}">新作：耶律楚材</a>\n        '.encode("utf-8")
+        )
+        if references["index.html"].count(home_people_link) != 1:
+            raise ValueError("Expected one homepage cover link to the people catalogue")
+        references["index.html"] = references["index.html"].replace(
+            home_people_link, home_yelu_link + home_people_link, 1
+        )
         people_catalog = json.loads(references["people/catalog.json"])
         people_catalog["countries"].setdefault("mn", "蒙古帝國")
         people_catalog["works"].append({

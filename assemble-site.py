@@ -1,4 +1,5 @@
 """Assemble the existing Pages ZIP with independently uploaded update archives."""
+from base64 import b64encode
 from contextlib import ExitStack
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
@@ -237,6 +238,29 @@ try:
   }'''.encode("utf-8")
         for name in (yelu_prefix + "index.html", yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
             references[name] = references[name].replace(yelu_copy_original, yelu_copy_supported, 1)
+
+        # Reserve the real asset ratio before lazy WebP decoding on the work page and offline manual.
+        for filename, width, height in (
+            ("shot-01-main.webp", 1080, 1920),
+            ("shot-03-main.webp", 1080, 1920),
+            ("shot-03-board.webp", 1024, 1536),
+            ("shot-09-main.webp", 1080, 1920),
+            ("shot-10-main.webp", 1080, 1920),
+            ("shot-16-main.webp", 1080, 1920),
+            ("shot-20-main.webp", 1080, 1920),
+        ):
+            asset = f"assets/{filename}"
+            embedded = b"data:image/webp;base64," + b64encode(references[yelu_prefix + asset])
+            for page, source in (
+                ("index.html", asset.encode("ascii")),
+                ("Yelu_Chucai_180s_Manual_R3.html", embedded),
+            ):
+                name = yelu_prefix + page
+                needle = b'<img src="' + source + b'"'
+                if references[name].count(needle) != 1:
+                    raise ValueError(f"Unexpected Yelu image markup: {page} {filename}")
+                size = f'<img width="{width}" height="{height}"'.encode("ascii")
+                references[name] = references[name].replace(needle, size + needle[4:], 1)
 
         yelu_camera = (
             "低位橫移開場。貼著席沿由左向右越過兩層衣襬，讓木籌從近景越向侍者。拖雷發話時抬到斜側雙人中景，楚材接話才將焦點從手移到眼。尾拍收在半空木籌，保留拖雷與楚材的位置。木籌停止的方向接第 02 鏡察合台收袖；以一聲短木響帶到下一鏡。",

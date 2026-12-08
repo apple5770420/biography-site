@@ -96,6 +96,13 @@ try:
         guarded = yonai_manifest["replace_only_if_base_sha256_matches"]
         references = localize_storyboard_references(base, updates)
         references["works/wen-tianxiang/prompts.json"] = (root / "Wen_Tianxiang_Prompts.json").read_bytes()
+        wen_page = "works/wen-tianxiang/index.html"
+        wen_source = references.get(wen_page, updates.get(wen_page, base).read(wen_page))
+        wen_video = rb'(<video\b[^>]*\bpreload=")metadata(" src="[^"]*/Wen_Tianxiang_Intro\.mp4")'
+        references[wen_page], wen_count = re.subn(wen_video, rb'\g<1>none\2', wen_source)
+        if wen_count != 1:
+            raise ValueError("Unexpected Wen Tianxiang opening video markup")
+
         for name, old_hash in expected.items():
             current_hash = sha256(base.read(name)).hexdigest()
             updated_hash = sha256(updates[name].read(name)).hexdigest()

@@ -311,15 +311,17 @@ try:
             (1440, 960), (1440, 960), (1440, 960), (1086, 1448), (1086, 1448), (1024, 1536),
             (992, 1586), (1024, 1536), (1024, 1536), (1086, 1448), (1086, 1448),
         )
-        duan_boards = rb'(<img id="shot-([0-9]{2})-board")(?= alt=)'
-        if [int(number) for _, number in re.findall(duan_boards, duan_source)] != list(range(1, 24)):
+        duan_boards = rb'(<figure class="asset-board")>(<img id="shot-([0-9]{2})-board")(?= alt=)'
+        if [int(number) for _, _, number in re.findall(duan_boards, duan_source)] != list(range(1, 24)):
             raise ValueError("Unexpected Duan Qirui eight-panel board markup")
 
-        def duan_board_size(match):
-            width, height = duan_board_sizes[int(match[2]) - 1]
-            return match[1] + f' width="{width}" height="{height}"'.encode()
+        def duan_board_markup(match):
+            number = match[3].decode("ascii")
+            width, height = duan_board_sizes[int(number) - 1]
+            anchor = f' id="work-board-{number}" data-board-number="{number}">'.encode()
+            return match[1] + anchor + match[2] + f' width="{width}" height="{height}"'.encode()
 
-        duan_source = re.sub(duan_boards, duan_board_size, duan_source)
+        duan_source = re.sub(duan_boards, duan_board_markup, duan_source)
         # Board images use their own size hints. Other images retain the portrait layout.
         duan_source = duan_source.replace(
             b".assets figure img{aspect-ratio:9/16;object-fit:contain}",

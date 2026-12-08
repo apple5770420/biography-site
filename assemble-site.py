@@ -538,6 +538,16 @@ updateMaterialStatus();
                     if source.count(original) != 1:
                         raise ValueError("Unexpected Chiang storyboard preview script")
                     source = source.replace(original, updated, 1)
+            if name in ("works/lee-teng-hui/index.html", "works/chiang-kai-shek/index.html"):
+                preview_marker = b"  let stopCurrentPreview;\n"
+                if source.count(preview_marker) != 1:
+                    raise ValueError(f"Unexpected preview controller: {name}")
+                stop_in_background = (
+                    "  document.addEventListener('visibilitychange', () => {\n"
+                    "    if (document.hidden) stopCurrentPreview?.('切到背景，已停止預演');\n"
+                    "  });\n"
+                ).encode()
+                source = source.replace(preview_marker, preview_marker + stop_in_background, 1)
             if name == "works/yamamoto/battle/index.html":
                 source = re.sub(
                     rb'(<button type="button" data-eight-copy="#prompt-([0-9]{2})")>',
@@ -620,7 +630,10 @@ updateMaterialStatus();
         grid_previews = (
             ("  let stopPreview = () => {};\n",
              "  let stopPreview = () => {};\n"
-             "  document.addEventListener('biography-stop-board-preview', () => stopPreview('已停止預演'));\n"),
+             "  document.addEventListener('biography-stop-board-preview', () => stopPreview('已停止預演'));\n"
+             "  document.addEventListener('visibilitychange', () => {\n"
+             "    if (document.hidden) document.dispatchEvent(new Event('biography-stop-board-preview'));\n"
+             "  });\n"),
             ("      stopPreview(wasPlaying ? '已停止預演' : undefined);\n      if (wasPlaying) return;",
              "      if (wasPlaying) {\n"
              "        stopPreview('已停止預演');\n"
@@ -637,7 +650,7 @@ updateMaterialStatus();
             tag = b'src="/works/eight-grid.js"'
             if references[name].count(tag) != 1:
                 raise ValueError(f"Unexpected board script link: {name}")
-            references[name] = references[name].replace(tag, b'src="/works/eight-grid.js?v=single-preview"', 1)
+            references[name] = references[name].replace(tag, b'src="/works/eight-grid.js?v=stop-in-background"', 1)
         references[eight_grid] = grid
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():

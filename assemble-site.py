@@ -523,6 +523,13 @@ updateMaterialStatus();
                 b'src="/shot-titles/cards.js?v=reconnect-preview"',
                 source,
             )
+            if name == "works/guan-yu/index.html":
+                smooth_scroll = b"html {scroll-behavior:smooth}"
+                if source.count(smooth_scroll) != 1:
+                    raise ValueError("Unexpected Guan Yu scroll style")
+                source = source.replace(
+                    smooth_scroll, b"@media (prefers-reduced-motion: no-preference) {" + smooth_scroll + b"}", 1
+                )
             if name == "works/chiang-kai-shek/index.html":
                 preview_changes = (
                     (b"  for (const board of document.querySelectorAll('.beat-board')) {",

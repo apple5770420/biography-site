@@ -219,20 +219,58 @@ try:
                 '</div></section>',
             ),
             (
+                "async function copyText(text) {",
+                "async function copyText(text, canMoveFocus) {",
+            ),
+            (
+                "  const field = document.createElement('textarea');\n  field.value = text;",
+                "  if (!canMoveFocus()) return false;\n"
+                "  const previousFocus = document.activeElement;\n"
+                "  const field = document.createElement('textarea');\n"
+                "  field.value = text;",
+            ),
+            (
+                "    field.remove();\n  }\n}",
+                "    field.remove();\n"
+                "    previousFocus?.focus({ preventScroll: true });\n"
+                "  }\n}",
+            ),
+            (
+                "document.addEventListener('click', async (event) => {\n"
+                "  const button = event.target.closest('[data-copy]');\n"
+                "  if (!button) return;",
+                "let copyAttempt = 0;\n"
+                "document.addEventListener('click', async (event) => {\n"
+                "  const button = event.target.closest('[data-copy]');\n"
+                "  if (!button) return;\n"
+                "  const attempt = ++copyAttempt;\n"
+                "  const previousFocus = document.activeElement;\n"
+                "  const canMoveFocus = () => attempt === copyAttempt && document.activeElement === previousFocus;",
+            ),
+            (
+                "    copied = await copyText(text);",
+                "    copied = await copyText(text, canMoveFocus);",
+            ),
+            (
                 "  button.focus({ preventScroll: true });\n  showStatus(copied",
+                "  if (attempt !== copyAttempt) return;\n"
                 "  if (target === 'all') {\n"
                 "    const manual = document.getElementById('full-copy-manual');\n"
                 "    manual.hidden = copied;\n"
                 "    if (!copied) {\n"
                 "      const field = document.getElementById('full-copy-fallback');\n"
                 "      field.value = text;\n"
-                "      field.focus();\n"
-                "      field.setSelectionRange(0, text.length);\n"
-                "      showStatus('已選取 22 鏡全文，可手動複製。');\n"
+                "      if (canMoveFocus()) {\n"
+                "        field.focus();\n"
+                "        field.setSelectionRange(0, text.length);\n"
+                "        showStatus('已選取 22 鏡全文，可手動複製。');\n"
+                "      } else {\n"
+                "        showStatus('時間軸下方已提供 22 鏡全文，可手動複製。');\n"
+                "      }\n"
                 "      return;\n"
                 "    }\n"
                 "  }\n"
-                "  button.focus({ preventScroll: true });\n  showStatus(copied",
+                "  showStatus(copied",
             ),
         )
         for old, new in oda_full_copy:

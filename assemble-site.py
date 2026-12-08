@@ -278,6 +278,15 @@ try:
             if references[oda_page].count(old_bytes) != 1:
                 raise ValueError("Unexpected Oda full-copy markup or handler")
             references[oda_page] = references[oda_page].replace(old_bytes, new.encode(), 1)
+        xu_da_page = "works/xu-da/index.html"
+        xu_da, board_count = re.subn(
+            rb'(<img class="board-overview" src="[^"]+/xu-da-board-[0-9]{2}\.webp")(?= alt=)',
+            rb'\1 width="1774" height="887"',
+            updates.get(xu_da_page, base).read(xu_da_page),
+        )
+        if board_count != 23:
+            raise ValueError("Unexpected Xu Da eight-panel board markup")
+        references[xu_da_page] = xu_da
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"

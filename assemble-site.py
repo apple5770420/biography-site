@@ -209,6 +209,37 @@ try:
             rb'\1 width="1080" height="1920"',
             updates.get(oda_page, base).read(oda_page),
         )
+        oda_full_copy = (
+            (
+                'data-copy="all">複製 22 鏡全文</button></div></section>',
+                'data-copy="all">複製 22 鏡全文</button></div>\n'
+                '<div id="full-copy-manual" hidden>\n'
+                '<label for="full-copy-fallback">手動複製 22 鏡 Seedance 全文</label>\n'
+                '<textarea id="full-copy-fallback" readonly></textarea>\n'
+                '</div></section>',
+            ),
+            (
+                "  button.focus({ preventScroll: true });\n  showStatus(copied",
+                "  if (target === 'all') {\n"
+                "    const manual = document.getElementById('full-copy-manual');\n"
+                "    manual.hidden = copied;\n"
+                "    if (!copied) {\n"
+                "      const field = document.getElementById('full-copy-fallback');\n"
+                "      field.value = text;\n"
+                "      field.focus();\n"
+                "      field.setSelectionRange(0, text.length);\n"
+                "      showStatus('已選取 22 鏡全文，可手動複製。');\n"
+                "      return;\n"
+                "    }\n"
+                "  }\n"
+                "  button.focus({ preventScroll: true });\n  showStatus(copied",
+            ),
+        )
+        for old, new in oda_full_copy:
+            old_bytes = old.encode()
+            if references[oda_page].count(old_bytes) != 1:
+                raise ValueError("Unexpected Oda full-copy markup or handler")
+            references[oda_page] = references[oda_page].replace(old_bytes, new.encode(), 1)
         for slug in ("inoue", "macarthur", "yonai-mitsumasa"):
             for suffix in ("20261204.mp4", "voice.m4a"):
                 name = f"covers/{slug}-intro-{suffix}"

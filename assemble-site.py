@@ -375,6 +375,29 @@ updateMaterialStatus();
             if count != len(yelu_camera):
                 raise ValueError(f"Expected all 23 Yelu shot camera directions in {name}")
             references[name] = markup.encode("utf-8")
+
+        # Let readers inspect the published storyboard at its original size.
+        yelu_page = yelu_prefix + "index.html"
+
+        def add_yelu_original_link(match):
+            caption, filename, shot, label = match.groups()
+            path = f"assets/{filename}"
+            if yelu_prefix + path not in references:
+                raise ValueError(f"Missing Yelu image for original-size view: {filename}")
+            return (
+                f'<figcaption><a href="{path}" aria-label="查看原圖：第 {shot} 鏡{label}">'
+                f'查看原圖</a>{caption}'
+            )
+
+        markup, count = re.subn(
+            r'<figcaption>(<button type="button" data-image-name="(shot-(\d{2})-(?:main|board)\.webp)">'
+            r'下載(含字卡主分鏡|專屬八宮格)</button></figcaption>)',
+            add_yelu_original_link, references[yelu_page].decode("utf-8"),
+        )
+        if count != 2 * len(yelu_camera):
+            raise ValueError("Expected one original-size link per Yelu main image and storyboard")
+        references[yelu_page] = markup.encode("utf-8")
+
         yelu_image = (
             f'<img width="1080" height="1920" src="{yelu_opening}" '
             'alt="耶律楚材 9:16 金框開場卡" loading="lazy" decoding="async">'

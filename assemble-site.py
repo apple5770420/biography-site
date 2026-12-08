@@ -160,7 +160,18 @@ try:
             raise ValueError("Unexpected cover player update paths")
         for name in cover_paths:
             references[name] = cover_pages.read(name)
-        references["site-music.js"] = respect_portrait_data_saver(references["site-music.js"])
+        music = respect_portrait_data_saver(references["site-music.js"])
+        portrait_end = b"    video.addEventListener('ended', () => restoreCover(), listeners);"
+        if music.count(portrait_end) != 1:
+            raise ValueError("Unexpected catalogue portrait player")
+        references["site-music.js"] = music.replace(
+            portrait_end,
+            ("    card.addEventListener('keydown', event => {\n"
+             "      if (event.key !== 'Escape' || document.fullscreenElement || video.webkitDisplayingFullscreen) return;\n"
+             "      event.preventDefault();\n"
+             "      restoreCover('已停止播放封面。');\n"
+             "    }, listeners);\n").encode("utf-8") + portrait_end,
+        )
         inoue_page = "works/inoue/index.html"
         mobile_figure = b".layout figure{width:min(100%,260px)}"
         references[inoue_page] = references[inoue_page].replace(

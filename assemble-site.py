@@ -209,6 +209,22 @@ try:
             rb'\1 width="1080" height="1920"',
             updates.get(oda_page, base).read(oda_page),
         )
+        # Reserve each board's original aspect ratio while the image loads.
+        oda_board_sizes = (
+            (850, 1273), (900, 1200), (810, 1440), (810, 1440), (810, 1440), (850, 1275),
+            (810, 1440), (900, 1439), (900, 1350), (760, 1350), (850, 1275), (810, 1440),
+            (900, 1350), (810, 1440), (810, 1440), (850, 1275), (850, 1275), (900, 1439),
+            (900, 1439), (850, 1133), (810, 1440), (850, 1133),
+        )
+        oda_boards = rb'(<img src="assets/shot-([0-9]{2})-board\.webp")(?= alt=)'
+        if [int(number) for _, number in re.findall(oda_boards, references[oda_page])] != list(range(1, 23)):
+            raise ValueError("Unexpected Oda eight-panel board markup")
+
+        def oda_board_size(match):
+            width, height = oda_board_sizes[int(match[2]) - 1]
+            return match[1] + f' width="{width}" height="{height}"'.encode()
+
+        references[oda_page] = re.sub(oda_boards, oda_board_size, references[oda_page])
         oda_full_copy = (
             (
                 'data-copy="all">複製 22 鏡全文</button></div></section>',

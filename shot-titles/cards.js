@@ -266,12 +266,25 @@
     const scene = manifest[route];
     if (!scene) return;
     const [name, shots] = scene;
+    const failedPreviews = new Set();
+    const renderPreview = target => {
+      target.renderShotTitle().then(() => {
+        failedPreviews.delete(target);
+        observer.unobserve(target);
+      }, () => failedPreviews.add(target));
+    };
     const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
       for (const {target, isIntersecting} of entries) {
-        if (!isIntersecting) continue;
-        target.renderShotTitle().then(() => observer.unobserve(target), () => {});
+        if (isIntersecting) renderPreview(target);
       }
     }, {rootMargin: '550px'}) : null;
+    if (observer) window.addEventListener('online', () => {
+      // A visible preview can stay in view while the network reconnects.
+      for (const target of failedPreviews) {
+        const bounds = target.getBoundingClientRect();
+        if (bounds.height && bounds.bottom > 0 && bounds.top < innerHeight) renderPreview(target);
+      }
+    });
     const referenceShots = [];
     let hasAnimationBase = false;
     for (const [id, data] of Object.entries(shots)) {

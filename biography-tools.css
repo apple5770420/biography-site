@@ -43,6 +43,10 @@
     scroll-padding-top: var(--biography-tools-height, 4rem);
   }
   .biography-has-shot-tools .mac-board { scroll-margin-top: 0; }
+  /* Keep the manual copy field and its selection free of the legacy bottom bar. */
+  .biography-has-shot-tools:has(.biography-shot-tools textarea:not([hidden])) .tc-bar {
+    visibility: hidden;
+  }
 }
 
 .biography-shot-clearance { height: var(--biography-tools-height, 4rem); }

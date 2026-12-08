@@ -191,6 +191,61 @@ try:
         for name in ("biography-tools.js", "biography-tools.css", "shot-assets.js", "shot-assets.css", "site-audit.js", "site-audit.css"):
             references[name] = (root / name).read_bytes()
         references["shot-titles/cards.js"] = (root / "shot-titles/cards.js").read_bytes()
+
+        yelu_prefix = "works/yelu-chucai/"
+        yelu_opening = "/" + yelu_prefix + "assets/Yelu_Chucai_Opening_9x16.png"
+        yelu_url = "/" + yelu_prefix
+        yelu_summary = "從中原牧地之議到拒奉空白詔令，看耶律楚材如何以稅制與民生回應朝廷的權力交鋒。"
+        yelu_meta = "3 分鐘 · 23 鏡 · 製作中"
+        with ZipFile(root / "Yelu_Website_Update_01.zip") as yelu:
+            for entry in yelu.infolist():
+                name = entry.filename
+                if entry.is_dir() or not name.startswith(yelu_prefix) or ".." in Path(name).parts:
+                    raise ValueError(f"Unexpected Yelu update path: {name}")
+                if name in references or name in updates or name in base.namelist():
+                    raise ValueError(f"Duplicate Yelu update path: {name}")
+                references[name] = yelu.read(entry)
+        for name in (yelu_prefix + "index.html", yelu_opening[1:],
+                     yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
+            if name not in references:
+                raise ValueError(f"Missing Yelu published file: {name}")
+        yelu_image = (
+            f'<img width="1080" height="1920" src="{yelu_opening}" '
+            'alt="耶律楚材 9:16 金框開場卡" loading="lazy" decoding="async">'
+        )
+        yelu_card = (
+            '<article class="issue" id="yelu-chucai"><div class="issue-photo">'
+            f'<a href="{yelu_url}#opening">{yelu_image}</a></div><div class="issue-body">'
+            '<p class="eyebrow">蒙古帝國 · 1229–1244</p><h3>耶律楚材</h3>'
+            '<p class="issue-question">留民，方能守土</p>'
+            f'<p class="issue-description">{yelu_summary} {yelu_meta}</p>'
+            f'<div class="inline-links"><a href="{yelu_url}">開啟人物誌</a>'
+            f'<a href="{yelu_url}#opening">3 秒開場卡</a></div></div></article>'
+        )
+        yelu_figure = (
+            f'<figure id="yelu-chucai"><a href="{yelu_opening}">{yelu_image}</a>'
+            f'<figcaption><a href="{yelu_url}">耶律楚材</a> · '
+            f'<a href="{yelu_url}#opening">3 秒開場卡與下載</a></figcaption></figure>'
+        )
+        for name, tag, card in (
+            ("index.html", "article", yelu_card),
+            ("people/index.html", "article", yelu_card),
+            ("works/openings/index.html", "figure", yelu_figure),
+        ):
+            anchor = rb'<' + tag.encode() + rb'\b[^>]*\bid="chinggis-khan"[^>]*>'
+            references[name], count = re.subn(
+                anchor, lambda match: card.encode("utf-8") + b"\n" + match[0], references[name]
+            )
+            if count != 1:
+                raise ValueError(f"Expected one Chinggis Khan catalogue anchor: {name}")
+        people_catalog = json.loads(references["people/catalog.json"])
+        people_catalog["countries"].setdefault("mn", "蒙古帝國")
+        people_catalog["works"].append({
+            "country": "mn", "image": yelu_opening, "meta": yelu_meta,
+            "name": "耶律楚材", "text": yelu_summary, "url": yelu_url,
+        })
+        references["people/catalog.json"] = (json.dumps(people_catalog, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
         public_paths = set(base.namelist()) | updates.keys() | references.keys()
         references["site-audit-files.json"] = json.dumps(
             sorted(name for name in public_paths if re.search(r"\.(?:webp|png|avif|jpe?g|gif|mp4|webm|mov|m4v|m4a|mp3|wav|oga|ogg|aac|flac)$", name, re.I)),

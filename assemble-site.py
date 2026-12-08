@@ -402,6 +402,12 @@ updateMaterialStatus();
         )
         if prompt_count != len(yelu_camera):
             raise ValueError("Expected one Seedance prompt per Yelu shot")
+        markup, board_count = re.subn(
+            r'<figure>(<img\b[^>]*\bsrc="assets/shot-(\d{2})-board\.webp")',
+            r'<figure id="work-board-\2">\1', markup,
+        )
+        if board_count != len(yelu_camera):
+            raise ValueError("Expected one shareable storyboard anchor per Yelu shot")
         references[yelu_page] = markup.encode("utf-8")
 
         yelu_image = (

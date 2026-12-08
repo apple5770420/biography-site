@@ -224,7 +224,9 @@ try:
         # Keep the R3 web page and self-contained download on the same copy behavior.
         yelu_copy_start = b"async function copy(button,field,value){"
         yelu_copy_end = b'document.addEventListener("click",event=>{'
-        yelu_copy_supported = '''async function copy(button, field, value) {
+        yelu_copy_supported = '''let latestCopyRequest = 0;
+async function copy(button, field, value) {
+  const request = ++latestCopyRequest;
   function showSuccess() {
     status(button, "已複製全文");
     if (field.id === "all-text" && !field.hidden) {
@@ -236,9 +238,10 @@ try:
   }
   try {
     await navigator.clipboard.writeText(value);
-    showSuccess();
+    if (request === latestCopyRequest) showSuccess();
     return;
   } catch {}
+  if (request !== latestCopyRequest) return;
   field.hidden = false;
   field.style.display = "block";
   field.value = value;

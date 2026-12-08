@@ -258,6 +258,33 @@ try:
             _, after_copy = copy_and_after.split(yelu_copy_end, 1)
             references[name] = before_copy + yelu_copy_supported + yelu_copy_end + after_copy
 
+        yelu_filter_label = b'</label><ul id="material-links">'
+        yelu_filter_status = (
+            b'</label><p id="material-filter-status" role="status" aria-atomic="true"></p>'
+            b'<ul id="material-links">'
+        )
+        yelu_filter_script = '''const missingOnly = document.querySelector("#missing-only");
+const materialLinks = document.querySelector("#material-links");
+const materialStatus = document.querySelector("#material-filter-status");
+function updateMaterialStatus() {
+  const total = materialLinks.querySelectorAll(":scope > li").length;
+  const complete = materialLinks.querySelectorAll(':scope > li[data-visuals-present="yes"]').length;
+  materialStatus.textContent = missingOnly.checked
+    ? `顯示 ${total - complete}／${total} 鏡（缺件或待修）。`
+    : `顯示全部 ${total} 鏡。`;
+}
+missingOnly.addEventListener("change", updateMaterialStatus);
+updateMaterialStatus();
+'''.encode("utf-8")
+        yelu_script_start = b'<script>const prompts='
+        for name in (yelu_prefix + "index.html", yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
+            page = references[name]
+            if page.count(yelu_filter_label) != 1 or page.count(yelu_script_start) != 1:
+                raise ValueError(f"Unexpected Yelu materials markup: {name}")
+            references[name] = page.replace(yelu_filter_label, yelu_filter_status, 1).replace(
+                yelu_script_start, b'<script>' + yelu_filter_script + b'const prompts=', 1,
+            )
+
         # Reserve the real asset ratio before lazy WebP decoding on the work page and offline manual.
         for filename, width, height in (
             ("shot-01-main.webp", 1080, 1920),

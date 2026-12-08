@@ -222,22 +222,41 @@ try:
             if name not in references:
                 raise ValueError(f"Missing Yelu published file: {name}")
         # Keep the R3 web page and self-contained download on the same copy behavior.
-        yelu_copy_original = (
-            '  if(document.execCommand("copy")){status(button,"已複製全文");'
-            'if(field.id==="all-text"){field.hidden=true;field.style.display="none";}}'
-        ).encode("utf-8")
-        yelu_copy_supported = '''  let copied=false;
-  try{copied=document.execCommand?.("copy")===true;}catch{}
-  if(copied){
-    status(button,"已複製全文");
-    if(field.id==="all-text"){
-      field.hidden=true;
-      field.style.display="none";
-      button.focus({preventScroll:true});
+        yelu_copy_start = b"async function copy(button,field,value){"
+        yelu_copy_end = b'document.addEventListener("click",event=>{'
+        yelu_copy_supported = '''async function copy(button, field, value) {
+  function showSuccess() {
+    status(button, "已複製全文");
+    if (field.id === "all-text" && !field.hidden) {
+      const hadFocus = document.activeElement === field;
+      field.hidden = true;
+      field.style.display = "none";
+      if (hadFocus) button.focus({preventScroll: true});
     }
-  }'''.encode("utf-8")
+  }
+  try {
+    await navigator.clipboard.writeText(value);
+    showSuccess();
+    return;
+  } catch {}
+  field.hidden = false;
+  field.style.display = "block";
+  field.value = value;
+  field.focus();
+  field.select();
+  let copied = false;
+  try { copied = document.execCommand?.("copy") === true; } catch {}
+  if (copied) showSuccess();
+  else status(button, "已選取全文，可手動複製");
+}
+'''.encode("utf-8")
         for name in (yelu_prefix + "index.html", yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
-            references[name] = references[name].replace(yelu_copy_original, yelu_copy_supported, 1)
+            page = references[name]
+            if page.count(yelu_copy_start) != 1 or page.count(yelu_copy_end) != 1:
+                raise ValueError(f"Unexpected Yelu clipboard markup: {name}")
+            before_copy, copy_and_after = page.split(yelu_copy_start, 1)
+            _, after_copy = copy_and_after.split(yelu_copy_end, 1)
+            references[name] = before_copy + yelu_copy_supported + yelu_copy_end + after_copy
 
         # Reserve the real asset ratio before lazy WebP decoding on the work page and offline manual.
         for filename, width, height in (

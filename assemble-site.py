@@ -373,6 +373,27 @@ try:
             )
             if revised != source:
                 references[name] = revised
+        # Only the newest clipboard attempt may change a copy button's feedback or focus.
+        eight_grid = "works/eight-grid.js"
+        grid = references.get(eight_grid) or updates.get(eight_grid, base).read(eight_grid)
+        anchors = (
+            b"    let manualCopy;\n    button.addEventListener('click', async () => {",
+            b"        await navigator.clipboard.writeText(text);\n        copied = true;\n      } catch {",
+        )
+        if any(grid.count(anchor) != 1 for anchor in anchors):
+            raise ValueError("Unexpected eight-grid clipboard handlers")
+        grid = grid.replace(
+            anchors[0],
+            b"    let manualCopy, copyAttempt = 0;\n    button.addEventListener('click', async () => {\n"
+            b"      const attempt = ++copyAttempt;",
+        ).replace(
+            anchors[1],
+            b"        await navigator.clipboard.writeText(text);\n"
+            b"        if (attempt !== copyAttempt) return;\n"
+            b"        copied = true;\n      } catch {\n"
+            b"        if (attempt !== copyAttempt) return;",
+        )
+        references[eight_grid] = grid
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():
                 if entry.filename not in updates and entry.filename not in references:

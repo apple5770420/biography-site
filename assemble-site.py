@@ -186,6 +186,23 @@ try:
         references[inoue_page] = references[inoue_page].replace(
             b'class="inoue-board-view"', b'class="inoue-board-view work-button"'
         )
+        # The two Inoue board layouts use the same event before starting a preview.
+        inoue_previews = (
+            ("let stopCurrentBeatPreview\n",
+             "let stopCurrentBeatPreview\n"
+             "document.addEventListener('biography-stop-board-preview', () => stopCurrentBeatPreview?.(-1))\n"),
+            ("    stopCurrentBeatPreview?.(0)\n    stopCurrentBeatPreview = stopPreview",
+             "    document.dispatchEvent(new Event('biography-stop-board-preview'))\n"
+             "    stopCurrentBeatPreview = stopPreview"),
+            ("    output.value = String(index).padStart(2, '0') + ' 秒'\n    if (frame && index < 8)",
+             "    output.value = index < 0 ? '已停止預演' : String(index).padStart(2, '0') + ' 秒'\n"
+             "    if (frame && index >= 0 && index < 8)"),
+        )
+        for old, new in inoue_previews:
+            old_bytes = old.encode()
+            if references[inoue_page].count(old_bytes) != 1:
+                raise ValueError("Unexpected Inoue board preview")
+            references[inoue_page] = references[inoue_page].replace(old_bytes, new.encode(), 1)
         oda_page = "works/oda-nobunaga/index.html"
         references[oda_page] = re.sub(
             rb'(<img src="assets/shot-[0-9]{2}-main\.webp")(?= alt=)',
@@ -600,6 +617,27 @@ updateMaterialStatus();
             b"        copied = true;\n      } catch {\n"
             b"        if (attempt !== copyAttempt) return;",
         )
+        grid_previews = (
+            ("  let stopPreview = () => {};\n",
+             "  let stopPreview = () => {};\n"
+             "  document.addEventListener('biography-stop-board-preview', () => stopPreview('已停止預演'));\n"),
+            ("      stopPreview(wasPlaying ? '已停止預演' : undefined);\n      if (wasPlaying) return;",
+             "      if (wasPlaying) {\n"
+             "        stopPreview('已停止預演');\n"
+             "        return;\n"
+             "      }\n"
+             "      document.dispatchEvent(new Event('biography-stop-board-preview'));"),
+        )
+        for old, new in grid_previews:
+            old_bytes = old.encode()
+            if grid.count(old_bytes) != 1:
+                raise ValueError("Unexpected shared board preview")
+            grid = grid.replace(old_bytes, new.encode(), 1)
+        for name in (inoue_page, "works/macarthur/index.html", "works/yamamoto/battle/index.html"):
+            tag = b'src="/works/eight-grid.js"'
+            if references[name].count(tag) != 1:
+                raise ValueError(f"Unexpected board script link: {name}")
+            references[name] = references[name].replace(tag, b'src="/works/eight-grid.js?v=single-preview"', 1)
         references[eight_grid] = grid
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():

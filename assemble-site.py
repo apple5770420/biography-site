@@ -209,6 +209,24 @@ try:
                      yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
             if name not in references:
                 raise ValueError(f"Missing Yelu published file: {name}")
+        # Keep the R3 web page and self-contained download on the same copy behavior.
+        yelu_copy_original = (
+            '  if(document.execCommand("copy")){status(button,"已複製全文");'
+            'if(field.id==="all-text"){field.hidden=true;field.style.display="none";}}'
+        ).encode("utf-8")
+        yelu_copy_supported = '''  let copied=false;
+  try{copied=document.execCommand?.("copy")===true;}catch{}
+  if(copied){
+    status(button,"已複製全文");
+    if(field.id==="all-text"){
+      field.hidden=true;
+      field.style.display="none";
+      button.focus({preventScroll:true});
+    }
+  }'''.encode("utf-8")
+        for name in (yelu_prefix + "index.html", yelu_prefix + "Yelu_Chucai_180s_Manual_R3.html"):
+            references[name] = references[name].replace(yelu_copy_original, yelu_copy_supported, 1)
+
         yelu_image = (
             f'<img width="1080" height="1920" src="{yelu_opening}" '
             'alt="耶律楚材 9:16 金框開場卡" loading="lazy" decoding="async">'

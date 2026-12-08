@@ -627,6 +627,60 @@ updateMaterialStatus();
             b"        copied = true;\n      } catch {\n"
             b"        if (attempt !== copyAttempt) return;",
         )
+        copy_focus_changes = (
+            ("""      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);""",
+             """      let copied = false;
+      let selectForUser = false;
+      const previousFocus = document.activeElement;
+      try {
+        await navigator.clipboard.writeText(text);"""),
+            ("""        const selection = document.createElement('textarea');
+        selection.value = text;
+        selection.style.cssText = 'position:fixed;left:0;top:0;opacity:0;';
+        document.body.append(selection);
+        selection.select();
+        try { copied = document.execCommand('copy'); } catch {}
+        selection.remove();
+        button.focus();""",
+            """        selectForUser = document.activeElement === previousFocus;
+        if (selectForUser) {
+          const selection = document.createElement('textarea');
+          selection.value = text;
+          selection.style.cssText = 'position:fixed;left:0;top:0;opacity:0;';
+          document.body.append(selection);
+          selection.select();
+          try { copied = document.execCommand('copy'); } catch {}
+          selection.remove();
+          button.focus();
+        }"""),
+            ("""      if (fields.length === 1) {
+        fields[0].focus();
+        fields[0].select();
+      } else {""",
+            """      let field = fields[0];
+      if (fields.length !== 1) {"""),
+            ("""        manualCopy.focus();
+        manualCopy.select();
+      }
+      status.textContent = '已選取全文，請使用裝置的複製功能';""",
+            """        field = manualCopy;
+      }
+      if (selectForUser) {
+        field.focus();
+        field.select();
+      }
+      status.textContent = selectForUser
+        ? '已選取全文，請使用裝置的複製功能'
+        : '請選取指令全文手動複製';"""),
+        )
+        # Preserve the viewer's current focus when a delayed clipboard rejection arrives.
+        for old, new in copy_focus_changes:
+            old_bytes = old.encode()
+            if grid.count(old_bytes) != 1:
+                raise ValueError("Unexpected clipboard fallback")
+            grid = grid.replace(old_bytes, new.encode(), 1)
         grid_previews = (
             ("  let stopPreview = () => {};\n",
              "  let stopPreview = () => {};\n"
@@ -650,7 +704,7 @@ updateMaterialStatus();
             tag = b'src="/works/eight-grid.js"'
             if references[name].count(tag) != 1:
                 raise ValueError(f"Unexpected board script link: {name}")
-            references[name] = references[name].replace(tag, b'src="/works/eight-grid.js?v=stop-in-background"', 1)
+            references[name] = references[name].replace(tag, b'src="/works/eight-grid.js?v=clipboard-focus"', 1)
         references[eight_grid] = grid
         with ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=6) as assembled:
             for entry in base.infolist():

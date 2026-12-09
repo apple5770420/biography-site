@@ -747,6 +747,27 @@ updateMaterialStatus();
             )
             if revised != source:
                 references[name] = revised
+        eisenhower_page = "works/dwight-eisenhower/index.html"
+        eisenhower_source = references.get(eisenhower_page) or updates.get(eisenhower_page, base).read(eisenhower_page)
+        eisenhower_images = (
+            rb'<img (?![^>]* (?:width|height)=")'
+            rb'(?=[^>]* src="/works/(openings/dwight-eisenhower\.png|'
+            rb'dwight-eisenhower/assets/[0-9]{2}-(?:main\.webp|base\.webp|overlay\.png|board\.webp))")'
+        )
+
+        def eisenhower_image_size(match):
+            filename = match[1].rsplit(b"/", 1)[-1]
+            if filename.endswith(b"-board.webp"):
+                width = 940 if filename in (b"02-board.webp", b"09-board.webp") else 941
+                height = 1672
+            else:
+                width, height = 1080, 1920
+            return f'<img width="{width}" height="{height}" '.encode("ascii")
+
+        eisenhower_source, sized_images = re.subn(eisenhower_images, eisenhower_image_size, eisenhower_source)
+        if sized_images != 89:
+            raise ValueError("Unexpected Eisenhower image markup")
+        references[eisenhower_page] = eisenhower_source
         # Only the newest clipboard attempt may change a copy button's feedback or focus.
         eight_grid = "works/eight-grid.js"
         grid = references.get(eight_grid) or updates.get(eight_grid, base).read(eight_grid)

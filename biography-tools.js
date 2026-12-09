@@ -314,7 +314,7 @@
       const source = prompts[selected];
       const text = source?.value ?? source?.textContent;
       if (!text?.trim()) {
-        notice.textContent = '指令載入中，請稍後再試';
+        notice.textContent = source?.placeholder || '指令載入中，請稍後再試';
         return;
       }
       const current = ++request;

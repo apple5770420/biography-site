@@ -639,6 +639,11 @@ updateMaterialStatus();
         work_pages = {name for name in public_paths
                       if re.fullmatch(r"works/[a-z-]+/(?:battle/|storyboard/)?index\.html", name)}
         board_original_pages = {
+            "works/chiang-ching-kuo/index.html",
+            "works/chiang-kai-shek/index.html",
+            "works/ito-hirobumi/index.html",
+            "works/xu-da/index.html",
+            "works/yonai-mitsumasa/index.html",
             "works/macarthur/index.html",
             "works/lee-teng-hui/index.html",
             "works/yamamoto/battle/index.html",
@@ -692,7 +697,7 @@ updateMaterialStatus();
                 # Thumbnails keep their destination and show the same warning in text and in the link name.
                 source = re.sub(
                     rb'(<a [^>]*target="_blank"[^>]*aria-label=")(' +
-                    r'放大第 [0-9]{2} 鏡八宮格'.encode() +
+                    r'放大第 [0-9]{2} 鏡(?:完整)?八宮格(?:原圖)?'.encode() +
                     rb')(">)(<img [^>]*>)(</a>)',
                     rb'\1\2' + '（另開分頁）'.encode() + rb'\3\4<small>\2' +
                     '（另開分頁）'.encode() + rb'</small>\5',

@@ -357,7 +357,7 @@
             jump(initialTarget);
           }
           syncAnchor();
-        } else if (bounds.bottom <= barBottom || bounds.top >= innerHeight ||
+        } else if (bounds.top < barBottom - 1 || bounds.top >= innerHeight ||
             initialTarget.matches('details:not([open])')) {
           jump(initialTarget);
         }

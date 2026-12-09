@@ -704,8 +704,7 @@ updateMaterialStatus();
                     source,
                 )
             style = b'<link rel="stylesheet" href="/biography-tools.css?v=8" data-web-only>\n'
-            tools_revision = "wen-prompt-status" if name == wen_page else "19"
-            script = f'<script defer src="/biography-tools.js?v={tools_revision}" data-web-only></script>\n'.encode()
+            script = b'<script defer src="/biography-tools.js?v=board-anchor-visibility" data-web-only></script>\n'
             if name in CARD_PAGES:
                 style += b'<link rel="stylesheet" href="/site-audit.css?v=3" data-web-only>\n'
             if name == "people/index.html":
